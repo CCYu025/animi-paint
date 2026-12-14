@@ -237,12 +237,16 @@ export function paperOverPaper(layer, data, paperRGB) {
   return true;
 }
 
-export function measureLayers(api, ctx, t, core, targets, paperRGB) {
+export function belowRasterPrecision(id, opacity, isolatedMax) {
+  return isolatedMax === 0 && opacity <= 0.02 && !requiredLayers.includes(id);
+}
+
+export function measureLayers(api, ctx, t, core, targets, paperRGB, makeSurface = surface) {
   const whole = rect(core.x, core.y, core.x + core.width, core.y + core.height);
   const base = words(read(ctx, whole));
-  const sample = surface(Math.ceil(core.width / 4), Math.ceil(core.height / 4));
+  const sample = makeSurface(Math.ceil(core.width / 4), Math.ceil(core.height / 4));
   const baseSample = subsample(sample, ctx.canvas, whole);
-  const isolation = surface();
+  const isolation = makeSurface();
   const results = [];
   for (const [i, { layer, bounds, opacity }] of targets.entries()) {
     // Include one pixel of filtering/antialiasing at the predicted outline.
@@ -283,6 +287,10 @@ export function measureLayers(api, ctx, t, core, targets, paperRGB) {
         result.exemption = "foreground occlusion";
       } else if (isolatedMax > 0 && isolatedMax <= layerLimits.visibleAlpha) {
         result.exemption = "low raster opacity in core";
+      } else if (belowRasterPrecision(layer.id, opacity, isolatedMax)) {
+        result.exemption = "below raster precision";
+        result.opacity = opacity;
+        result.isolatedMax = isolatedMax;
       } else if (isolatedMax === 0 && bounds) {
         const overlap = intersect(bounds, whole);
         if (overlap && Math.min(widthOf(overlap), heightOf(overlap)) <= 0.5) {

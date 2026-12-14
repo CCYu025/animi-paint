@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runBrowserChecks } from "../tools/checks/browser-suite.mjs";
-import { renderTimes } from "../tools/checks/render.mjs";
+import { renderTimes, verifyRender } from "../tools/checks/render.mjs";
 import { compareFrame } from "../tools/checks/render-observe.mjs";
 import { expectedBounds, expectedMatrix } from "../tools/checks/paint-geometry.mjs";
-import { measureParts, paperOverPaper, partErrors, partScale } from "../tools/checks/paint-pixels.mjs";
+import { belowRasterPrecision, measureLayers, measureParts, paperOverPaper, partErrors, partScale } from "../tools/checks/paint-pixels.mjs";
 import { procGeometry } from "../src/render/geometry.mjs";
 import { requiredLayers, sampleFrame } from "../src/paintings/p04.mjs";
 
@@ -26,6 +26,8 @@ test("the same third seed reaches every pixel check and its failure survives agg
 });
 
 test("04 permanent subjects stay opaque enough and anchored inside the painting", () => {
+  assert.ok(requiredLayers.includes("seal"));
+  const washes = new Map([["far-ridge", 0.14], ["near-ridge", 0.19], ["water", 0.11]]);
   // Replay random seeds from previous verification runs.
   for (const seed of [1, 42, 1373175587, 2499774865, 3477531967, 2627316234]) {
     for (const t of [0, ...renderTimes(seed), 360]) {
@@ -34,12 +36,64 @@ test("04 permanent subjects stay opaque enough and anchored inside the painting"
         const element = layers.get(id);
         const label = `seed ${seed}, t ${t}, ${id}`;
         assert.ok(element, label);
-        assert.ok(element.alpha >= 0.5, `${label}, alpha ${element.alpha}`);
+        assert.ok(element.alpha >= (washes.get(id) ?? 0.5), `${label}, alpha ${element.alpha}`);
         assert.ok(element.x >= 0 && element.x <= 1, `${label}, x ${element.x}`);
         assert.ok(element.y >= 0 && element.y <= 2.4, `${label}, y ${element.y}`);
       }
     }
   }
+});
+
+test("only optional layers can disappear below raster precision", async () => {
+  function blank(width = 1, height = 1) {
+    return {
+      canvas: { width, height }, clearRect() {}, drawImage() {},
+      getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
+    };
+  }
+  const targets = ["ripple-7-0", "seal"].map(id => ({
+    layer: { id }, bounds: { left: 2, top: 2, right: 6, bottom: 6 }, opacity: 0.015, paint() {},
+  }));
+  const core = { x: 0, y: 0, width: 8, height: 8 };
+  const results = measureLayers({ seek() {} }, blank(8, 8), 0, core, targets, [], blank);
+  assert.equal(results[0].exemption, "below raster precision");
+  assert.equal(results[1].exemption, undefined);
+  assert.equal(belowRasterPrecision("ripple-7-0", 0.02001, 0), false);
+  assert.equal(belowRasterPrecision("ripple-7-0", 0.015, 1 / 255), false);
+
+  const others = requiredLayers.filter(id => id !== "seal").map(element => ({ element, total: 1, outside: 0 }));
+  const visit = (_, inspect) => inspect({
+    evaluate: () => ({
+      layer: [...others, ...results], bindings: [], partMs: 0, layerMs: 0,
+      render: { samples: 1, failures: [] },
+      part: { samples: 1, enlarged: 0, markers: 0, failures: [], exemptions: [] },
+    }),
+  });
+  const check = (await verifyRender(visit, 42)).find(check => check.id === "V-LAYER");
+  assert.equal(check.pass, false);
+  assert.deepEqual(check.detail.production.failures.map(f => f.element), ["seal"]);
+});
+
+test("sampled fading ripples qualify for the zero-alpha raster exemption across 2000 seeds", context => {
+  let cases = 0;
+  for (let i = 0; i <= 2000; i++) {
+    const seed = i === 0 ? 1739966916 : i;
+    const maxima = new Map();
+    for (const t of renderTimes(seed)) {
+      for (const { id, alpha } of sampleFrame(seed, t).ripples) {
+        maxima.set(id, Math.max(maxima.get(id) ?? 0, alpha));
+      }
+    }
+    if (seed === 1739966916) assert.ok(Math.abs(maxima.get("ripple-7-0") - 0.0122150574) < 1e-8);
+    for (const [id, alpha] of maxima) {
+      if (alpha > 0.01 && alpha <= 0.02 && !requiredLayers.includes(id)) {
+        assert.ok(belowRasterPrecision(id, alpha, 0), `seed ${seed}, ${id}, alpha ${alpha}`);
+        cases++;
+      }
+    }
+  }
+  assert.ok(cases > 0);
+  context.diagnostic(`${cases} fading ripples across 2001 seeds`);
 });
 
 test("scheduled render checks include flight, boat, walking and gusts", () => {

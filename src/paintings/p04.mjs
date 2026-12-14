@@ -56,7 +56,7 @@ const rigs = [gooseRig, boatmanRig, personRig, pineRig];
 
 // Permanent subjects must contribute even when every sampled frame claims an exemption.
 export const requiredLayers = Object.freeze([
-  "cliff", "boat",
+  "cliff", "boat", "seal", "far-ridge", "near-ridge", "water",
   ...personRig.parts.map(part => `literatus/${part.id}`),
   ...pineRig.parts.map(part => `pine/${part.id}`),
   ...boatmanRig.parts.map(part => `boat/${part.id}`),
