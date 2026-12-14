@@ -2,13 +2,14 @@ import { clamp01, radians, smoothstep } from "../core/math.mjs";
 import { frameParts, pose, worldTransforms } from "../core/rig.mjs";
 import { swayComponents, swayLimit } from "../core/sway.mjs";
 
-const hip = [0.235, 1.923];
+const scale = 0.56;
+const ground = 1.981;
+const hip = [0.303, ground - 0.058 * scale];
 const lower = 0.031;
 const upper = 0.031;
-const ground = hip[1] + 0.058;
-const trip = 0.024;
+const trip = 0.024 * scale;
 const shoulder = [0.043, 0];
-const stance = 0.005;
+const stance = 0.005 * scale;
 
 export const personRig = {
   id: "literatus",
@@ -19,10 +20,10 @@ export const personRig = {
     { id: "nearThigh", parent: null, pivot: [0, 0], rest: 1.5, length: upper, draw: "robe-leg" },
     { id: "nearShin", parent: "nearThigh", pivot: [upper, 0], rest: 0, length: lower, draw: "robe-leg" },
     { id: "nearFoot", parent: "nearShin", pivot: [lower, 0], rest: 0, length: 0.013, draw: "shoe" },
-    { id: "torso", parent: null, pivot: [0, 0], rest: -1.69, length: 0.052, draw: "robe" },
+    { id: "torso", parent: null, pivot: [0, 0], rest: -1.51, length: 0.052, draw: "robe" },
     { id: "upperArm", parent: "torso", pivot: shoulder, rest: 2.70, length: 0.023, draw: "robe-sleeve" },
     { id: "forearm", parent: "upperArm", pivot: [0.023, 0], rest: -0.65, length: 0.019, draw: "robe-sleeve" },
-    { id: "head", parent: "torso", pivot: [0.052, 0], rest: 0.09, length: 0.022, draw: "literatus-head" },
+    { id: "head", parent: "torso", pivot: [0.052, 0], rest: -0.23, length: 0.022, draw: "literatus-head" },
     { id: "sash", parent: "torso", pivot: [0.012, 0.005], rest: 3.34, length: 0.036, draw: "sash" },
   ],
 };
@@ -30,10 +31,10 @@ export const personRig = {
 const look = {
   id: "look", duration: 4, loop: false,
   keys: [
-    { t: 0, angles: { head: 0.09 } },
-    { t: 1.4, angles: { head: 0.38 } },
-    { t: 2.6, angles: { head: 0.29 } },
-    { t: 4, angles: { head: 0.09 } },
+    { t: 0, angles: { head: -0.23 } },
+    { t: 1.4, angles: { head: -0.49 } },
+    { t: 2.6, angles: { head: -0.37 } },
+    { t: 4, angles: { head: -0.23 } },
   ],
 };
 
@@ -43,7 +44,7 @@ function footAt(progress, side) {
   const second = first - 2;
   const reach = (smoothstep(first) + smoothstep(second)) * trip / 2;
   const lift = (Math.sin(Math.PI * clamp01(first)) ** 2 +
-    Math.sin(Math.PI * clamp01(second)) ** 2) * 0.005;
+    Math.sin(Math.PI * clamp01(second)) ** 2) * 0.005 * scale;
   return [hip[0] + (side === "far" ? -stance : stance) + reach, ground - lift];
 }
 
@@ -51,7 +52,7 @@ function plantFoot(angles, side, [footX, footY], x) {
   const dx = footX - x;
   const dy = footY - hip[1];
   const distance = Math.hypot(dx, dy);
-  const knee = 2 * Math.acos(Math.min(1, distance / (upper + lower)));
+  const knee = 2 * Math.acos(Math.min(1, distance / ((upper + lower) * scale)));
   const thigh = Math.atan2(dy, dx) - knee / 2;
   angles[`${side}Thigh`] = thigh;
   angles[`${side}Shin`] = knee;
@@ -71,7 +72,7 @@ export function samplePerson(t, walkEvent, lookEvent, wind) {
   // A hanging part bends toward the wind when its rotation decreases for rightward wind.
   angles.sash -= radians(sashSway.biasDeg + sashSway.oscillationDeg);
   const z = 90;
-  const parts = frameParts(personRig, worldTransforms(personRig, angles, [x, hip[1]]), z, 1, 0.80);
+  const parts = frameParts(personRig, worldTransforms(personRig, angles, [x, hip[1]], scale), z, scale, 0.92);
   Object.assign(parts.find(({ id }) => id === "sash"), sashSway, { species: "willow" });
-  return { id: "literatus", kind: "person", x, y: hip[1], z, angleDeg: 0, alpha: 0.80, parts };
+  return { id: "literatus", kind: "person", x, y: hip[1], z, angleDeg: 0, alpha: 0.92, parts };
 }

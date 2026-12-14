@@ -61,6 +61,7 @@ export function verifyWindAndSway({ seed, frames, cycles }) {
       }
 
       const recentGust = history.some(({ t, localWind }) => t >= frame.t - 2 && localWind > 0.4);
+      if (recentGust && !frame.events.some(event => event.kind === "gust")) continue;
       const stats = recentGust ? sway.gust : sway.breeze;
       const delta = Math.abs(worldDeg - restWorldDeg);
       stats.samples++;

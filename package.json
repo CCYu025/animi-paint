@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node tools/serve.mjs",
     "test": "node --test",
+    "perf:large": "node tools/perf-large.mjs",
     "verify": "node tools/verify.mjs"
   }
 }

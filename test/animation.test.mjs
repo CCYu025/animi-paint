@@ -194,6 +194,12 @@ test("frame state is seekable and carries drawable layers and immutable schedule
     assert.ok(frame[key].length, key);
   }
   assert.equal(frame.cloudMasks.length, 4);
+  for (const cloud of frame.clouds) {
+    for (const mask of cloud.maskBlend) {
+      assert.ok(Number.isFinite(mask.x));
+      assert.equal(Math.sign(mask.x), frame.wind.dir);
+    }
+  }
   const z = frame.layers.map((layer) => layer.z);
   assert.equal(new Set(z).size, z.length);
   assert.deepEqual(z, [...z].sort((a, b) => a - b));

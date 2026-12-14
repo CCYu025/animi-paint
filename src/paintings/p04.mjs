@@ -29,20 +29,20 @@ export const palette = freezeData({
   valueThreshold: 0.35,
 });
 
+const shore = [[0.37, 2.034], [0.285, 2.095], [0.30, 2.18], [0.214, 2.24], [0.18, 2.4]];
 const scenery = freezeData([
   { id: "paper", z: 0, draw: "paper", x: 0, y: 0, width: 1, height: 2.4, alpha: 1 },
-  { id: "far-ridge", z: 10, draw: "ridge", x: 0.58, y: 1.48, alpha: 0.08,
-    points: [[0.37, 1.57], [0.60, 1.50], [0.74, 1.42], [0.86, 1.48], [0.94, 1.45], [1, 1.49], [1, 1.61]] },
-  { id: "near-ridge", z: 11, draw: "ridge", x: 0.28, y: 1.59, alpha: 0.12,
-    points: [[0, 1.65], [0.20, 1.58], [0.35, 1.50], [0.50, 1.57], [0.65, 1.60], [0.92, 1.65], [0, 1.71]] },
-  { id: "water", z: 50, draw: "water", x: 0.30, y: 1.94, width: 0.70, height: 0.46, alpha: 0.045 },
+  { id: "far-ridge", z: 10, draw: "ridge", x: 0.58, y: 1.42, fadeY: 1.60, alpha: 0.14,
+    points: [[0.26, 1.60], [0.37, 1.57], [0.60, 1.50], [0.74, 1.42], [0.86, 1.48], [0.94, 1.45], [1, 1.49]] },
+  { id: "near-ridge", z: 11, draw: "ridge", x: 0.28, y: 1.50, fadeY: 1.69, alpha: 0.19,
+    points: [[0, 1.65], [0.20, 1.58], [0.35, 1.50], [0.50, 1.57], [0.65, 1.60], [0.92, 1.65], [1, 1.69]] },
+  { id: "water", z: 50, draw: "water", x: 0.18, y: 1.90, width: 0.82, height: 0.50, alpha: 0.11, shore },
   { id: "cliff", z: 80, draw: "cliff", x: 0, y: 1.96, alpha: 0.66,
-    points: [[0, 1.97], [0.09, 1.90], [0.18, 1.93], [0.206, 1.981], [0.288, 1.981], [0.35, 2.034],
-      [0.285, 2.095], [0.30, 2.18], [0.214, 2.24], [0.18, 2.4], [0, 2.4]] },
+    points: [[0, 1.97], [0.09, 1.90], [0.18, 1.93], [0.206, 1.981], [0.346, 1.981], ...shore, [0, 2.4]] },
   { id: "seal", z: 110, draw: "seal", x: 0.13, y: 0.23, width: 0.087, height: 0.087, alpha: 0.89 },
 ]);
 
-const pineOrigin = freezeData([0.19, 1.985]);
+const pineOrigin = freezeData([0.155, 1.955]);
 const tips = pineRig.parts.filter(({ id }) => !pineRig.parts.some(({ parent }) => parent === id));
 const rigs = [gooseRig, boatmanRig, personRig, pineRig];
 

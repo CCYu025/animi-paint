@@ -69,4 +69,13 @@ export function renderFrame(canvas, kind, availableWidth, availableHeight) {
     context.fillStyle = color;
     context.fillRect(x, y, w, h);
   });
+  if (kind === "hanging") {
+    const coreWidth = Math.max(1, Math.floor(Math.min(canvas.width * 190 / width, canvas.height * 190 / height)));
+    return {
+      x: Math.round(canvas.width * 30 / width),
+      y: Math.round(canvas.height * 76 / height),
+      width: coreWidth,
+      height: Math.floor(coreWidth * 2.4),
+    };
+  }
 }

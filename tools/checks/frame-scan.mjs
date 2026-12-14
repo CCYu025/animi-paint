@@ -1,8 +1,8 @@
 import { sampleFrame } from "../../src/paintings/p04.mjs";
 
 function at(seed, t) {
-  const { wind, beings, clouds, ripples, branchTips, cycle } = sampleFrame(seed, t);
-  return { t, wind, beings, clouds, ripples, branchTips, cycle };
+  const { wind, beings, clouds, ripples, branchTips, cycle, events } = sampleFrame(seed, t);
+  return { t, wind, beings, clouds, ripples, branchTips, cycle, events };
 }
 
 export function scanFrames(seed = 42) {

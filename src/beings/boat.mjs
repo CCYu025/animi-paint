@@ -3,6 +3,8 @@ import { cubicBezier } from "../core/path.mjs";
 import { frameParts, pose, worldTransforms } from "../core/rig.mjs";
 
 const route = cubicBezier([[0.44, 2.095], [0.55, 2.081], [0.70, 2.12], [0.84, 2.107]]);
+const hullWidth = 0.116;
+const hullHeight = 0.019;
 const wakeLife = 4;
 const shoulder = [0.038, 0];
 export const boatmanRig = {
@@ -46,9 +48,16 @@ export function sampleBoat(t, event) {
   const moving = pose(boatmanRig, poleStroke, t - event.t0);
   const angles = Object.fromEntries(boatmanRig.parts.map(({ id }) => [id, lerp(relaxed[id], moving[id], strength)]));
   const z = 61;
-  const parts = frameParts(boatmanRig, worldTransforms(boatmanRig, angles, [x + 0.005, y - 0.009]), z, 1, 0.72);
+  // Change ends while moored before the return trip.
+  const side = event.direction * (2 * smoothstep((t - event.t0 + 18) / 12) - 1);
+  const along = -side * hullWidth * 0.31;
+  const deck = -hullHeight * 0.67;
+  const feet = [x + along * Math.cos(angle) - deck * Math.sin(angle),
+    y + along * Math.sin(angle) + deck * Math.cos(angle)];
+  const scale = 0.72;
+  const parts = frameParts(boatmanRig, worldTransforms(boatmanRig, angles, feet, scale), z, scale, 0.78);
   return { id: "boat", kind: "boat", x, y, z, angleDeg: degrees(angle), alpha: 0.72,
-    hullWidth: 0.085, hullHeight: 0.021, parts };
+    hullWidth, hullHeight, parts };
 }
 
 export function sampleWake(t, event) {
@@ -60,7 +69,7 @@ export function sampleWake(t, event) {
     const [x, y] = locationAt(event, past);
     const emitted = smoothstep((past - event.t0) / 3) * smoothstep((event.t1 - past) / 3);
     const alpha = 0.21 * emitted * (1 - smoothstep(age / wakeLife));
-    const stern = x - event.direction * 0.035;
+    const stern = x - event.direction * hullWidth * 0.45;
     const opening = 0.002 + age * 0.0045;
     left.push({ x: stern, y: y - opening, alpha });
     right.push({ x: stern, y: y + opening, alpha });
