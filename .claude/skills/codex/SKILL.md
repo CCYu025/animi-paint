@@ -15,6 +15,12 @@ Codex 是使用者 ChatGPT Plus 方案底下的 Codex CLI，已登入。它可�
 powershell -NoProfile -ExecutionPolicy Bypass -File ".claude/skills/codex/check-plan.ps1"
 ```
 
+Linux／macOS／雲端 session：
+
+```bash
+bash .claude/skills/codex/check-plan.sh
+```
+
 - 輸出 `plus`、`pro`、`team`、`business`、`enterprise` 或 `edu`：可以派工。
 - 輸出 `free` 或以 `none` 開頭：**不使用 Codex**。使用者說過「沒有付費方案就不需要」。改成以下做法，並在第一次回報時告訴使用者一次：
   - 寫程式：改派 Sonnet 協調者。
