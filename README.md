@@ -11,4 +11,4 @@
 - `npm test` 執行核心單元測試。
 - `npm run verify` 依序執行單元測試（V-UNIT）與瀏覽器外部請求檢查（V-NET），結果寫入 `.verify/report.json`。兩項都通過時，結束代碼為 `0`，其餘情況為 `1`。
 
-V-NET 使用環境預裝的 Playwright 與 Chromium。Playwright 必須可透過 Node 的模組搜尋路徑（例如 `NODE_PATH`）載入。若載入或啟動失敗，報告會記下原因並將 V-NET 判為失敗。
+M1a 第 1 輪的驗證在 Node.js 執行。V-NET 靜態掃描 `index.html` 與 `src/` 的外部網址。
