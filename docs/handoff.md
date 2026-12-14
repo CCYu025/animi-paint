@@ -1,28 +1,41 @@
 # 交接文件
 
-最後更新：2026-12-14（主 session）
+最後更新：2026-12-14（主 session，雲端）
 
 ## 現況
 
-- 專案：會動的中國古畫，共 6 幅（5 幅直式掛軸加 1 幅橫卷）。網頁呈現、2D，人物用皮影式關節動畫。規格見 [spec.md](spec.md)（v0.2）。
-- 進度：M0 規劃中。repo 已初始化（`main`），規格和 M0 簡報寫在 `m0-spec` 分支。
-- 畫風研究在 `style-study` 分支：10 張畫風研究圖（已選出 01、02、06、09、10）、一張城河橫卷，以及皮影預覽頁。後兩者 Codex 還在做。
-- 還沒有 GitHub remote。
+- 專案：會動的中國古畫，共 6 幅（5 幅直式掛軸加 1 幅橫卷）。網頁呈現、2D，人物用皮影式關節動畫，自然動態（雲、水、樹、鳥）共用同一個風場。規格見 [spec.md](spec.md)（v0.4）。
+- GitHub：`CCYu025/animi-paint`，預設分支 `main`。
+- 進度：**M0 尚未開工**。`main` 目前只有規格、M0 簡報、工作流程規則、Codex skill 和預覽伺服器（`tools/preview-serve.mjs`），還沒有 `package.json`、`src/` 和 `npm run verify`。
+- 畫風研究（`assets/study/` 的研究圖、城河橫卷、皮影預覽頁）原本在 `style-study` 分支，**這個分支不在 GitHub 上**，可能只在原本那台電腦的本機。要在別台電腦用到的話，先從那台推上去。
 
 ## 已完成的里程碑與 PR
 
-（尚無）
+| PR | 內容 |
+|---|---|
+| #1 | 規格 v0.2（6 幅畫、皮影動畫）、M0 簡報、交接文件；工作流程規則、Codex skill、預覽伺服器搬進 repo |
+| #2 | 規格 v0.3：雲、流水、樹木和共用風場 |
+| #3 | 規格 v0.3.1：鳥群 |
+| #4 | 規格 v0.4：重選 5 幅畫風，其餘列為候補；M1 改先做南宋邊角式（04） |
+| #5 | 修正預覽伺服器 `.mjs`、`.css` 的 MIME 類型 |
+
+里程碑：尚無。
+
+## 環境（2026-12-14 設定）
+
+- 雲端 session 已可用 Codex：建了個人環境 `animi-paint`，安裝了 Codex CLI，用 ChatGPT 登入，方案是 Plus，`codex exec -p claude` 冒煙測試通過。細節見 [setup.md §3b](setup.md)。
+- 新增 `.claude/skills/codex/check-plan.sh`，在 Linux 和雲端確認方案。
+- 雲端已預裝 Chromium 和 Playwright。在雲端做 M0 不用另外下載瀏覽器；`package.json` 要不要把 Playwright 列為開發依賴，仍然要先問使用者。
 
 ## 下一步
 
-1. 請使用者同意下載 Playwright 和 Chromium（驗證時要用）。
-2. 把 [M0 簡報](briefs/m0.md) 派給 Codex。
-3. L1 → L2 → 開 PR → 合併。
-4. 建立 GitHub repo（要先問使用者：公開還是私人）。
+1. 把 [M0 簡報](briefs/m0.md) 派給 Codex（先建 worktree，用 `.claude/skills/codex/preamble.md` 加上簡報）。
+2. L1（Haiku）→ 沒過就修 → L2（Sonnet）→ 開 PR → CI 綠燈 → 合併 → 更新本文件。
+3. 把 `style-study` 分支推上 GitHub（要在原本那台電腦做）。
 
 ## 角色
 
-依全域 CLAUDE.md：
+依 [CLAUDE.md](../CLAUDE.md)：
 - 主 session（Opus）負責規格、派工和審查，不寫程式碼。
 - 實作交給 Codex（備援是 Sonnet）。
 - L1 驗證交給 Haiku；L2 驗證交給 Sonnet，每次換新的。
@@ -30,7 +43,8 @@
 
 ## 待決問題
 
-見 [spec.md §9](spec.md)。
+見 [spec.md §9](spec.md)。另外：
+- Codex 生成圖像時需要的 `oaiusercontent.com` 主機還沒開放（見 setup.md §3b）。
 
 ## 進行中的討論
 
@@ -38,7 +52,7 @@
 
 ## 安全規則
 
-- 在 worktree（`../20261214_animi_paint-wt/<分支>`）裡工作，不碰主 checkout。
+- 在 worktree（`../<repo 名稱>-wt/<分支>`）裡工作，不碰主 checkout。
 - 不執行 `git config`，commit 時用 `-c user.name/user.email`。
 - 新增套件或下載任何東西之前，先問使用者。
 - 生成的素材要主 session 審核，並登記在 `assets/manifest.json`。
@@ -47,5 +61,6 @@
 
 1. 讀本文件和 spec.md。
 2. 執行 `git worktree list`，看有哪些進行中的分支。
-3. 在 worktree 裡跑 `npm run verify`（M0 完成後才有）。
-4. 向使用者用三句話重述現況，再繼續。
+3. 確認 Codex 可用：`codex login status`、`bash .claude/skills/codex/check-plan.sh`。
+4. 在 worktree 裡跑 `npm run verify`（M0 完成後才有）。
+5. 向使用者用三句話重述現況，再繼續。

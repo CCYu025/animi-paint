@@ -34,6 +34,18 @@ Copy-Item tools\codex\claude.config.toml "$env:USERPROFILE\.codex\claude.config.
 powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\codex\check-plan.ps1
 ```
 
+Linux／macOS 用：
+
+```bash
+bash .claude/skills/codex/check-plan.sh
+```
+
+## 3b. 雲端 session（claude.ai/code）
+
+- 使用個人環境 **`animi-paint`**。它的網路開放 `auth.openai.com`、`chatgpt.com`、`api.openai.com`，設定腳本會自動安裝 Codex CLI 並複製 profile。
+- 登入憑證只存在容器內，**每個新 session 都要重新登入一次**：主 session 在背景執行 `codex login --device-auth`，把網址和一次性代碼交給使用者，使用者在瀏覽器輸入後完成登入。
+- 已知限制：Codex 會連 `ab.chatgpt.com`（遙測，可忽略）和多個 `sdmntpr*.oaiusercontent.com`（可能是圖像或檔案下載）。目前都沒開放；第一次派圖像任務時，看實際用到哪幾個主機再補開。
+
 ## 4. 開始工作
 
 用 Claude Code 打開 repo 資料夾，跟它說「讀交接文件，繼續」。
