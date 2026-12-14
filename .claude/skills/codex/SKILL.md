@@ -62,6 +62,25 @@ bash .claude/skills/codex/check-plan.sh
 
 7. 期末一樣做 L2（Sonnet），再開 PR 並合併。推送、PR 和合併都由主 session 決定，Codex 不做。
 
+## 顧問審查
+
+使用者在 2026-12-14 指定顧問由 Codex 的 astra 模型擔任。
+
+- 每次都開新的 session，不要 resume 實作用的 session，也不要沿用上一次的顧問 session（除非是同一份審查來回修改）。
+- 一律用唯讀沙箱，顧問不改任何檔案：
+
+  ```bash
+  cat "<審查請求檔>" \
+    | codex exec -m gpt-6.3-astra -c model_reasoning_effort=high -s read-only -C "<worktree>" \
+        -o "<scratchpad>/advisor-<主題>.md" - \
+      > "<scratchpad>/advisor-<主題>.log" 2>&1
+  ```
+
+- 審查請求寫明：背景、要審的檔案路徑、要判斷的問題，以及回報格式（總評、必改、建議、可以不管的小事）。**不要接上 `preamble.md`**，那是給實作者的規則。
+- 要看圖片時，在請求裡寫出圖片路徑，或用 `-i <圖片>` 附上。
+- 實作者和顧問都是 GPT 模型，獨立性比較弱。所以重大的美感判斷（里程碑展示），主 session 要自己看過截圖並寫下意見，不能只轉述顧問的結論。
+- astra 用不了時（額度、方案或模型錯誤），改由另開的 Opus 代理擔任顧問，並告訴使用者。
+
 ## 圖像生成
 
 - 在簡報裡寫清楚：用途、尺寸或比例、風格、背景（要不要透明）、輸出檔名與路徑（在 worktree 內）。
