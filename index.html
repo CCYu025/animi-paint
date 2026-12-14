@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>會動的山水掛軸</title>
+    <style>
+      :root {
+        color-scheme: light;
+        background: #eeeae1;
+        color: #453f35;
+        font-family: system-ui, sans-serif;
+      }
+
+      body {
+        box-sizing: border-box;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        height: 100vh;
+        height: 100dvh;
+        gap: min(1.5rem, 3dvh);
+        margin: 0;
+        padding: min(1.25rem, 3dvh) min(1.5rem, 4vw);
+      }
+
+      header {
+        display: grid;
+        justify-items: center;
+        min-width: 0;
+      }
+
+      select {
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 100%;
+        max-height: 25dvh;
+        padding: min(0.35rem, 1dvh) min(0.55rem, 2vw);
+        border: 1px solid #bdb29e;
+        border-radius: 0.25rem;
+        background: #f7f3e9;
+        color: inherit;
+        font: inherit;
+        font-size: 0.875rem;
+      }
+
+      select:focus-visible {
+        outline: 2px solid #70614e;
+        outline-offset: 2px;
+      }
+
+      main {
+        display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        place-items: center;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      canvas {
+        display: block;
+      }
+    </style>
+    <script type="module" src="./src/main.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <select id="painting" aria-label="選擇畫幅">
+        <option value="01">01　北宋全景巨碑式</option>
+        <option value="02">02　青綠山水</option>
+        <option value="04">04　南宋邊角式</option>
+        <option value="09">09　明代吳門文人</option>
+        <option value="10">10　清代寫意潑墨</option>
+        <option value="scroll">scroll　北宋風俗長卷（城河市井）</option>
+      </select>
+    </header>
+    <main id="gallery">
+      <canvas id="frame" role="img" aria-label="空白畫框"></canvas>
+    </main>
+  </body>
+</html>
