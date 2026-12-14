@@ -8,7 +8,9 @@
 - GitHub：`CCYu025/animi-paint`，預設分支 `main`。
 - 進度：**M1a 完成**（本 PR）。引擎主體都已就緒：風場、皮影骨架、貝茲路徑、作息表、雁群、松樹擺動、雲、流水。04《孤松望雁》用程式畫的淡墨佔位圖形播放。`npm run verify` 共 15 項，約 130 秒，每次跑 3 個種子（1、42 和一個隨機種子，可以用 `VERIFY_SEED` 重現）。
 - 下一期是 **M1b**：換上 04 的真素材、題款和印章，並做顧問美感審查。
-- 畫風研究（`assets/study/` 的研究圖、城河橫卷、皮影預覽頁）原本在 `style-study` 分支，**這個分支不在 GitHub 上**，可能只在原本那台電腦的本機。要在別台電腦用到的話，先從那台推上去。
+- 畫風研究已合併進 `main`（PR #9）：`research/study/`（10 張研究圖和對照頁）、`research/scroll/`（城河橫卷草圖）、`research/preview/`（皮影預覽頁）。說明見 `research/README.md`。研究素材不放 `assets/`，所以不受 V-ASSET 約束。
+- 本機（Windows）已裝好 Playwright 1.63.0 和 Chromium，執行時要帶 `PLAYWRIGHT_BROWSERS_PATH=0`（見 setup.md §3c）。
+- **M1b 進行中**：簡報 [m1b.md](briefs/m1b.md) v2.1 已經過顧問兩次審查，核准先派第 0 輪（松樹試製）。
 
 ## 已完成的里程碑與 PR
 
