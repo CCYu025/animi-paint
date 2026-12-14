@@ -1,0 +1,70 @@
+{
+  "studies": [
+    {
+      "file": "guide-b.png",
+      "source": "script",
+      "prompt": "以 Node.js 讀取 docs/study/04-layout/layouts.mjs 的方案 B「折枝懸壁」，重用 docs/study/04-layout/index.html 的剪影繪製函式。用 SVG viewBox 0 0.85 1 1.55 將畫心 x 0–1、y 0.85–2.40 映射至 1024×1536，保留崖石裁切在畫心左緣的構圖。紙色 #f5edda、墨色 #2b2620，依原圖層順序繪製遠山、水紋、舟與船夫、崖石、文人和松；略去雁群、定位線與標籤。以 Python 呼叫已安裝的 librsvg 與 Cairo，將 SVG 柵格化為 PNG。",
+      "pixels": [
+        1024,
+        1536
+      ],
+      "sha256": "d1b6efbd5cbba74aa488f0b5991375f257a79742cb92ddd28588618c79bcc500",
+      "date": "2026-12-14",
+      "reviewer": "main-session"
+    },
+    {
+      "file": "sample-1.png",
+      "source": "codex image_gen",
+      "prompt": "Create one original Southern Song imperial-academy corner-composition landscape in warm monochrome ink on paper. Output a full-bleed portrait painting, 1024 × 1536 pixels. This image is the lower crop of a taller hanging-scroll painting, so follow the first reference at its existing scale and framing, without adding sky above it or shifting the scene downward.\n\nReference 1 (guide-b.png) sets ALL placement, proportions, and silhouettes. Reference 2 (04-a.png) is for the pine brushwork only: an old, long dragging bough and small separated, radiating fans of individual needles (攢針). Reference 3 (04-c.png) is for the cliff brushwork only: forceful near-black side-brush axe-cut strokes (大斧劈皴) broken by exposed paper fibers (飛白). The two brushwork references contribute only those mark-making qualities.\n\nKeep the guide's tall, narrow cliff entering from the left and bottom edges, with its high flat terrace. On that terrace a tiny lone scholar faces and looks up to the right; feet at about (270, 610) and height about 90 px. Root the pine at about (86, 547). The trunk climbs into the upper left to the elbow near (203, 164); the long main bough drops rightward to (458, 268), then travels almost horizontally and finally turns upward toward (951, 39). Use the guide's discrete, sparse needle tufts and open gaps, with the rightmost needles close to the top-right edge. Keep an extremely small, barely visible boat and standing boatman with a slender punt pole in the low mist at (653, 1307); the hull is about 108 px wide. Two very pale, unoutlined ink-wash ridges sit in the middle distance and dissolve down into paper. Keep most of the right half open, with the deepest ink confined to cliff and trunk.\n\nUse very light neutral beige paper close to #f5edda, with very subtle grain and an especially clean near-#f5edda top edge wherever exposed, and warm ink close to #2b2620. Use flat brushwork and ink dilution on paper. No golden or antiqued yellow paper, 3D shading, digital glow, border, text, inscription, seal, signature, geese, birds, or extra figures. Invent the painted marks within this layout. Do not copy any named historical painting, including Ma Yuan's 對月圖, 寒江獨釣圖 or 踏歌圖, or Xia Gui's 溪山清遠圖.\n\nBrushwork interpretation for sample 1: use broad, abruptly broken, vigorously angular dry side-brush cuts in the cliff, with pronounced pale fiber streaks pressed between near-black strokes. Give the thin, jointed pine bough a dry, scraped bark edge and fine wiry needle fans. Keep the far ridges exceptionally faint.",
+      "editPrompt": "Edit image 1, a 1024 × 1536 original ink landscape. Make exactly one change: reduce the yellow and orange tint of the paper fibers, bringing the unpainted paper to color #f5edda. Match the very light neutral beige background in the unpainted top middle of image 2 (guide-b.png), which is only a color reference. Match that swatch very closely across the exposed top edge of image 1, so an adjoining solid #f5edda sheet will sit flush there. Keep the barely visible paper grain. Leave all ink marks completely in place, and retain their tonal contrast and warm charcoal hue (#2b2620). The mist, unoutlined ridges, cliff silhouette and axe-cut strokes, tiny scholar, old pine with individual needle tufts, low-contrast boatman and boat, and every element's shape, scale and position must match image 1. Keep the same full-bleed 1024 × 1536 crop, with no new objects, birds, writing, border, seal or signature. Return only the color-adjusted painting.",
+      "pixels": [
+        1024,
+        1536
+      ],
+      "sha256": "c3aaf64eac8e1de58e08d74ae2c19d85e492ba90ca2c3ded0780a25ed8f59164",
+      "date": "2026-12-14",
+      "reviewer": "main-session",
+      "role": "輔助參考：松幹枯筆、崖石收鋒"
+    },
+    {
+      "file": "sample-2.png",
+      "source": "codex image_gen",
+      "prompt": "Create one original Southern Song imperial-academy corner-composition landscape in warm monochrome ink on paper. Output a full-bleed portrait painting, 1024 × 1536 pixels. This image is the lower crop of a taller hanging-scroll painting, so follow the first reference at its existing scale and framing, without adding sky above it or shifting the scene downward.\n\nReference 1 (guide-b.png) sets ALL placement, proportions, and silhouettes. Reference 2 (04-a.png) is for the pine brushwork only: an old, long dragging bough and small separated, radiating fans of individual needles (攢針). Reference 3 (04-c.png) is for the cliff brushwork only: forceful near-black side-brush axe-cut strokes (大斧劈皴) broken by exposed paper fibers (飛白). The two brushwork references contribute only those mark-making qualities.\n\nKeep the guide's tall, narrow cliff entering from the left and bottom edges, with its high flat terrace. On that terrace a tiny lone scholar faces and looks up to the right; feet at about (270, 610) and height about 90 px. Root the pine at about (86, 547). The trunk climbs into the upper left to the elbow near (203, 164); the long main bough drops rightward to (458, 268), then travels almost horizontally and finally turns upward toward (951, 39). Use the guide's discrete, sparse needle tufts and open gaps, with the rightmost needles close to the top-right edge. Keep an extremely small, barely visible boat and standing boatman with a slender punt pole in the low mist at (653, 1307); the hull is about 108 px wide. Two very pale, unoutlined ink-wash ridges sit in the middle distance and dissolve down into paper. Keep most of the right half open, with the deepest ink confined to cliff and trunk.\n\nUse very light neutral beige paper close to #f5edda, with very subtle grain and an especially clean near-#f5edda top edge wherever exposed, and warm ink close to #2b2620. Use flat brushwork and ink dilution on paper. No golden or antiqued yellow paper, 3D shading, digital glow, border, text, inscription, seal, signature, geese, birds, or extra figures. Invent the painted marks within this layout. Do not copy any named historical painting, including Ma Yuan's 對月圖, 寒江獨釣圖 or 踏歌圖, or Xia Gui's 溪山清遠圖.\n\nBrushwork interpretation for sample 2: lay down more continuous, loaded side-brush ink planes on the cliff with sharp-cut edges; preserve strong contrast with concentrated dry white breaks at the ends of the strokes. Use a more supple, continuous line and occasional wet-ink accents on the bough, with measured, clearly separated needle fans. Keep the unoutlined far ridges pale, with softly dispersing washes at their bases.",
+      "editPrompt": "Edit image 1, a 1024 × 1536 original ink landscape. Make exactly one change: reduce the yellow and orange tint of the paper fibers, bringing the unpainted paper to color #f5edda. Match the very light neutral beige background in the unpainted top middle of image 2 (guide-b.png), which is only a color reference. Match that swatch very closely across the exposed top edge of image 1, so an adjoining solid #f5edda sheet will sit flush there. Keep the barely visible paper grain. Leave all ink marks completely in place, and retain their tonal contrast and warm charcoal hue (#2b2620). The mist, unoutlined ridges, cliff silhouette and axe-cut strokes, tiny scholar, old pine with individual needle tufts, low-contrast boatman and boat, and every element's shape, scale and position must match image 1. Keep the same full-bleed 1024 × 1536 crop, with no new objects, birds, writing, border, seal or signature. Return only the color-adjusted painting.",
+      "pixels": [
+        1024,
+        1536
+      ],
+      "sha256": "ae9b00ef83ba487ae70fe940481bdaecd929e1e534c9fb56f8420699233442cc",
+      "date": "2026-12-14",
+      "reviewer": "main-session",
+      "role": "筆墨基準（顧問與主 session 選定）"
+    },
+    {
+      "file": "sample-1-full.png",
+      "source": "script",
+      "prompt": "以 Python 與已安裝的 Pillow 產生 640×1536 的 1:2.4 畫心預覽。填入 #f5edda 紙色，把 sample-1.png 用 Lanczos 縮放至 640×992，貼在 (0, 544)，對應畫心 y 0.85–2.40。上方 544 列對應 y 0–0.85，保留純紙色。輸出 RGB PNG。",
+      "pixels": [
+        640,
+        1536
+      ],
+      "sha256": "6cbf45c25489e06ed80011ddea4bda703b86becd7f5086a7bfd797cb3c2d4b03",
+      "date": "2026-12-14",
+      "reviewer": "main-session",
+      "role": "輔助參考：松幹枯筆、崖石收鋒"
+    },
+    {
+      "file": "sample-2-full.png",
+      "source": "script",
+      "prompt": "以 Python 與已安裝的 Pillow 產生 640×1536 的 1:2.4 畫心預覽。填入 #f5edda 紙色，把 sample-2.png 用 Lanczos 縮放至 640×992，貼在 (0, 544)，對應畫心 y 0.85–2.40。上方 544 列對應 y 0–0.85，保留純紙色。輸出 RGB PNG。",
+      "pixels": [
+        640,
+        1536
+      ],
+      "sha256": "7458430530d4f352e47f5578fb1edc881119a5acd921d7e767ae94de74513909",
+      "date": "2026-12-14",
+      "reviewer": "main-session",
+      "role": "筆墨基準（顧問與主 session 選定）"
+    }
+  ]
+}
