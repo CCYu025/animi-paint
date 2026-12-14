@@ -1,0 +1,10 @@
+{
+  "name": "animi-paint",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test",
+    "verify": "node tools/verify.mjs"
+  }
+}
