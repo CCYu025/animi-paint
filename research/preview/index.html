@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>山水皮影預覽</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color: #4a4033;
+      background: #eee8dc;
+      font: 14px/1.4 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main {
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 8px;
+      padding: clamp(6px, 2vmin, 18px);
+    }
+    .stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      min-height: 0;
+      --mat: clamp(5px, 1.5vmin, 13px);
+    }
+    .mount {
+      padding: var(--mat);
+      background: #dfd0b5;
+      border: 1px solid #b09c7c;
+      box-shadow: 0 3px 12px #4a372519;
+    }
+    canvas {
+      display: block;
+      width: 1px;
+      height: 1px;
+      background: #e8cea7;
+    }
+    .controls {
+      justify-self: center;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px 15px;
+    }
+    .controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .wind-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+    }
+    #wind-strength {
+      width: clamp(44px, 16vw, 110px);
+      margin: 0;
+    }
+    #wind-value {
+      min-width: 4ch;
+      font-variant-numeric: tabular-nums;
+    }
+    button, select {
+      color: inherit;
+      font: inherit;
+      background: #f6f1e7;
+      border: 1px solid #b4a58c;
+      border-radius: 4px;
+      min-height: 30px;
+      padding: 3px 8px;
+    }
+    button { min-width: 58px; }
+    input { accent-color: #74654f; }
+    :focus-visible { outline: 2px solid #7e5543; outline-offset: 2px; }
+    #image-error {
+      position: absolute;
+      margin: 0;
+      padding: 8px;
+      background: #f6f1e7;
+    }
+  </style>
+  <script type="module" src="./scene.mjs"></script>
+</head>
+<body>
+  <main>
+    <div class="stage">
+      <div class="mount">
+        <canvas role="img" aria-label="淺絳山水中的雲霧、溪流、樹木、雁群與皮影角色"></canvas>
+      </div>
+      <p id="image-error" role="status" hidden>無法載入山水背景。</p>
+    </div>
+    <div class="controls" role="group" aria-label="動畫控制">
+      <button id="playback" type="button">暫停</button>
+      <label><input id="joints" type="checkbox">顯示關節</label>
+      <label>速度
+        <select id="speed">
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="2">2x</option>
+        </select>
+      </label>
+      <div class="wind-controls">
+        <label for="wind-strength">風力
+          <input id="wind-strength" type="range" min="0" max="1" step="0.01" value="0.30">
+        </label>
+        <output id="wind-value" for="wind-strength"></output>
+        <label><input id="wind-auto" type="checkbox" checked>自動</label>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
