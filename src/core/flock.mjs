@@ -51,7 +51,7 @@ export function createFlock({ seed, event, wind }) {
     return {
       id: `${id}-bird-${index}`,
       rank: Math.ceil(index / 2), side: index % 2 ? 1 : -1,
-      phase: rng.range(0, tau), frequency: rng.range(0.6, 1.2), glide: rng.range(14, t1 - t0 - 9),
+      phase: rng.range(0, tau), frequency: rng.range(0.7, 1.05), glide: rng.range(14, t1 - t0 - 9),
       scale: lerp(0.010, 0.020, depth), alpha: lerp(0.30, 0.66, depth),
     };
   });
