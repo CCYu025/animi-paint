@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 const root = path.resolve(process.argv[2]);
 const port = Number(process.argv[3] || 5178);
-const types = { ".html": "text/html; charset=utf-8", ".png": "image/png", ".json": "application/json" };
+const types = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json" };
 http.createServer((req, res) => {
   const p = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (!p.startsWith(root)) { res.writeHead(403); return res.end(); }
