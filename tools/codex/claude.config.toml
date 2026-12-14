@@ -1,0 +1,4 @@
+# Profile used when Claude Code dispatches work to Codex (codex exec -p claude).
+# Layered on top of config.toml; does not change Codex's own defaults.
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
