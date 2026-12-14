@@ -1,7 +1,7 @@
 import { alphaBounds } from "./paint-geometry.mjs";
 
-export const partLimits = { size: 0.25, centerPx: 2, centerRatio: 0.05, markerPx: 2 };
-export const layerLimits = { outside: 0.01, visibleAlpha: 0.01 };
+export const partLimits = { size: 0.25, sizePx: 0.5, centerPx: 2, centerRatio: 0.05, markerPx: 2 };
+export const layerLimits = { outside: 0.01, visibleAlpha: 0.01, paperLuma: 0.02 };
 const widthOf = bounds => bounds.right - bounds.left;
 const heightOf = bounds => bounds.bottom - bounds.top;
 
@@ -66,16 +66,19 @@ export function partScale(core, layer, bounds, asset) {
 }
 
 export function partErrors(bounds, actual, region, scale) {
-  // alphaBounds counts whole raster cells, including partially covered edges.
-  // Project onto the same grid before comparing either extent or centre.
-  const expected = rect(Math.floor(bounds.left * scale), Math.floor(bounds.top * scale),
-    Math.ceil(bounds.right * scale), Math.ceil(bounds.bottom * scale));
-  const sizeError = Math.max(Math.abs(widthOf(actual) / widthOf(expected) - 1),
-    Math.abs(heightOf(actual) / heightOf(expected) - 1));
-  const dx = actual.left + actual.right - expected.left - expected.right;
-  const dy = actual.top + actual.bottom - expected.top - expected.bottom;
-  const centerError = Math.hypot(region.left + dx / (2 * scale), region.top + dy / (2 * scale));
-  return { sizeError, centerError };
+  // Compare in display pixels. A barely covered edge can disappear when
+  // rasterized, so rounding both expected edges outwards biases tiny spans.
+  const axes = [widthOf, heightOf].map(extent => {
+    const expected = extent(bounds);
+    const errorPx = Math.abs(extent(actual) / scale - expected);
+    return { expected, errorPx, allowedPx: Math.max(partLimits.sizePx, expected * partLimits.size) };
+  });
+  const sizeError = Math.max(...axes.map(axis => axis.errorPx / axis.expected));
+  const sizeFailed = axes.some(axis => axis.errorPx > axis.allowedPx);
+  const x = region.left + (actual.left + actual.right) / (2 * scale);
+  const y = region.top + (actual.top + actual.bottom) / (2 * scale);
+  const centerError = Math.hypot(x - (bounds.left + bounds.right) / 2, y - (bounds.top + bounds.bottom) / 2);
+  return { sizeError, sizeFailed, axes, centerError };
 }
 
 export function measureParts(core, targets, ctx = surface()) {
@@ -106,9 +109,9 @@ export function measureParts(core, targets, ctx = surface()) {
       fail("no nontransparent pixels", { opacity, scale, bounds });
       continue;
     }
-    const { sizeError, centerError } = partErrors(bounds, actual, region, scale);
-    if (sizeError > partLimits.size || centerError > partLimits.centerPx + partLimits.centerRatio * Math.max(w, h)) {
-      fail("part bounds", { sizeError, centerError, scale, expected: bounds,
+    const errors = partErrors(bounds, actual, region, scale);
+    if (errors.sizeFailed || errors.centerError > partLimits.centerPx + partLimits.centerRatio * Math.max(w, h)) {
+      fail("part bounds", { ...errors, scale, expected: bounds,
         actual: rect(region.left + actual.left / scale, region.top + actual.top / scale,
           region.left + actual.right / scale, region.top + actual.bottom / scale) });
     }
@@ -223,7 +226,17 @@ function pairedDifference(api, ctx, t, index, id, whole, expected) {
   }
 }
 
-export function measureLayers(api, ctx, t, core, targets) {
+export function paperOverPaper(layer, data, paperRGB) {
+  if (layer.draw !== "cloud" || !data.length) return false;
+  const [r, g, b] = paperRGB;
+  for (let i = 0; i < data.length; i += 4) {
+    const delta = 0.2126 * (data[i] - r) + 0.7152 * (data[i+1] - g) + 0.0722 * (data[i+2] - b);
+    if (data[i+3] !== 255 || Math.abs(delta) >= layerLimits.paperLuma * 255) return false;
+  }
+  return true;
+}
+
+export function measureLayers(api, ctx, t, core, targets, paperRGB) {
   const whole = rect(core.x, core.y, core.x + core.width, core.y + core.height);
   const base = words(read(ctx, whole));
   const sample = surface(Math.ceil(core.width / 4), Math.ceil(core.height / 4));
@@ -255,6 +268,13 @@ export function measureLayers(api, ctx, t, core, targets) {
     } else if (bounds && !intersect(bounds, whole)) {
       result.exemption = "outside core";
     } else if (nearby) {
+      if (layer.draw === "cloud") {
+        const footprint = intersect(integerBounds(bounds, 0, 0), whole);
+        if (footprint && paperOverPaper(layer, read(ctx, footprint).data, paperRGB)) {
+          result.exemption = "paper-over-paper";
+          continue;
+        }
+      }
       const { isolatedMax, visibleMax } = survivesForeground(isolation, targets, i, core, nearby);
       result.visibleAlpha = visibleMax;
       if (isolatedMax > layerLimits.visibleAlpha && visibleMax <= layerLimits.visibleAlpha) {

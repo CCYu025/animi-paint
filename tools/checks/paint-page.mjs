@@ -58,7 +58,7 @@ export async function prepare(entries, fixtures) {
     const api = window.__animi;
     const ctx = document.querySelector("#frame").getContext("2d");
     api.seek(t);
-    const { core } = api.probe();
+    const { core, paperRGB } = api.probe();
     const drawn = new Map(api.inspectParts().map(part => [part.layer.id, part]));
     const targets = layers.map(layer => target(core, layer, drawn.get(layer.id)));
     const bindings = targets.filter(({ asset }) => asset).map(({ layer, asset }) => [layer.id, asset.path]);
@@ -69,7 +69,7 @@ export async function prepare(entries, fixtures) {
     if (fixtures) measureFixtureMarkers(api, ctx, t, core, targets, part);
     const partMs = performance.now() - start;
     start = performance.now();
-    const layer = measureLayers(api, ctx, t, core, targets);
+    const layer = measureLayers(api, ctx, t, core, targets, paperRGB);
     return { bindings, render, part, layer, partMs, layerMs: performance.now() - start };
   };
 }

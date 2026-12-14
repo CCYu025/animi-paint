@@ -4,7 +4,7 @@ import { runBrowserChecks } from "../tools/checks/browser-suite.mjs";
 import { renderTimes } from "../tools/checks/render.mjs";
 import { compareFrame } from "../tools/checks/render-observe.mjs";
 import { expectedBounds, expectedMatrix } from "../tools/checks/paint-geometry.mjs";
-import { measureParts, partErrors, partScale } from "../tools/checks/paint-pixels.mjs";
+import { measureParts, paperOverPaper, partErrors, partScale } from "../tools/checks/paint-pixels.mjs";
 import { procGeometry } from "../src/render/geometry.mjs";
 import { sampleFrame } from "../src/paintings/p04.mjs";
 
@@ -66,12 +66,47 @@ test("render compares every Canvas call including nested transforms and fading a
   }
 });
 
-test("antialiased wing extents are compared on the 8x measurement grid", () => {
+test("antialiased wing extents tolerate subpixel coverage on the 8x measurement grid", () => {
   const expected = { left: 0.990936342, top: 196.584487866, right: 1.515779990, bottom: 198.089486387 };
   const actual = { left: 7, top: 1572, right: 13, bottom: 1585 };
   const scale = partScale({ width: 222 }, { draw: "goose-wing" }, expected);
   assert.equal(scale, 8);
-  assert.equal(partErrors(expected, actual, { left: 0, top: 0 }, scale).sizeError, 0);
+  assert.equal(partErrors(expected, actual, { left: 0, top: 0 }, scale).sizeFailed, false);
+});
+
+test("seed 2499774865 wing uses unrounded spans and independently rejects a tripled axis", () => {
+  const bounds = { left: 70.77393035403644, right: 72.24658897926594,
+    top: 231.74548000752299, bottom: 232.2564187381897 };
+  const actual = { left: 6, right: 18, top: 6, bottom: 10 };
+  const region = { left: 70, top: 231 };
+  const errors = partErrors(bounds, actual, region, 8);
+  assert.equal(errors.sizeFailed, false);
+  assert.ok(errors.sizeError < 0.022);
+  assert.ok(errors.axes[1].errorPx < 0.011);
+  for (const triple of [{ left: -6, right: 30 }, { top: 2, bottom: 14 }]) {
+    assert.equal(partErrors(bounds, { ...actual, ...triple }, region, 8).sizeFailed, true);
+  }
+});
+
+test("paper-over-paper requires a cloud over paper and cannot exempt a missing isolated cloud", () => {
+  const frame = sampleFrame(2499774865, 194.33662527240813);
+  const layer = frame.layers.find(layer => layer.id === "cloud-back-1");
+  const paper = [...frame.paperRGB, 255];
+  assert.ok(paperOverPaper(layer, [...paper, 248, 240, 221, 255], frame.paperRGB));
+  assert.equal(paperOverPaper(layer, [...paper, 43, 38, 32, 255], frame.paperRGB), false);
+  assert.equal(paperOverPaper({ draw: "ripple" }, paper, frame.paperRGB), false);
+  const core = { x: 0, y: 0, width: 222 };
+  const bounds = expectedBounds(expectedMatrix(core, layer), procGeometry.cloud.shapes(layer.element));
+  const blank = {
+    canvas: {},
+    getImageData(x, y, width, height) {
+      return { width, height, data: new Uint8ClampedArray(width * height * 4) };
+    },
+  };
+  const missing = { layer, bounds, opacity: layer.element.alpha, paint() {} };
+  const result = measureParts(core, [missing], blank);
+  assert.equal(result.exemptions.length, 0);
+  assert.equal(result.failures[0].reason, "no nontransparent pixels");
 });
 
 test("fading hairlines still get measured when their curved path spans eight pixels", () => {
