@@ -46,6 +46,27 @@ bash .claude/skills/codex/check-plan.sh
 - 登入憑證只存在容器內，**每個新 session 都要重新登入一次**：主 session 在背景執行 `codex login --device-auth`，把網址和一次性代碼交給使用者，使用者在瀏覽器輸入後完成登入。
 - 已知限制：Codex 會連 `ab.chatgpt.com`（遙測，可忽略）和多個 `sdmntpr*.oaiusercontent.com`（可能是圖像或檔案下載）。目前都沒開放；第一次派圖像任務時，看實際用到哪幾個主機再補開。
 
+## 3c. 本機的瀏覽器檢查（Playwright）
+
+`npm run verify` 裡的 V-DET、V-FPS、V-PALETTE 等項目要開無頭瀏覽器。CI 每次跑都會臨時安裝；本機則要先裝一次。**下載前要先問使用者**（約 150 MB）。
+
+Playwright 和 Chromium 都裝在 **worktree 的上層資料夾**。所有 worktree 都在 `../<repo>-wt/` 底下，Node 往上找就會找到，所以每個 worktree 都不用另外安裝，也不會寫進 `package.json`：
+
+```powershell
+cd C:\dev\<repo>-wt
+npm install --no-save --no-audit --no-fund playwright@1.63.0
+$env:PLAYWRIGHT_BROWSERS_PATH = "0"; npx playwright install chromium
+```
+
+`PLAYWRIGHT_BROWSERS_PATH=0` 會讓 Chromium 裝在套件自己的資料夾（`node_modules/playwright-core/.local-browsers`），不放進 `%LOCALAPPDATA%`。所以**執行驗證時也要帶這個環境變數**：
+
+```bash
+PLAYWRIGHT_BROWSERS_PATH=0 npm run verify
+```
+
+- 版本要和 `.github/workflows/verify.yml` 一致，目前是 1.63.0。
+- 這台電腦已在 2026-12-15 裝好，完整 verify 約 2 分 30 秒，15 項全部通過。
+
 ## 4. 開始工作
 
 用 Claude Code 打開 repo 資料夾，跟它說「讀交接文件，繼續」。
