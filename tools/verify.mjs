@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { combineSeeds } from "./checks/seeds.mjs";
-import { verifyWings } from "./checks/wings.mjs";
+import { verifyWings, wingFrames } from "./checks/wings.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { verifyAssets } from "./checks/assets.mjs";
@@ -23,7 +23,7 @@ const seeds = [1, 42, thirdSeed];
 console.log("Scan seeds", seeds.join(", "));
 const scans = seeds.map(seed => {
   const scan = scanFrames(seed);
-  return [...verifyMotion(scan), ...verifyWindAndSway(scan), verifyWings(scan)];
+  return [...verifyMotion(scan), ...verifyWindAndSway(scan), verifyWings({ seed, frames: wingFrames(seed, scan.cycles) })];
 });
 const [assets, staticNetwork] = await Promise.all([verifyAssets(root), verifyStaticNetwork(root)]);
 console.log("V-NET static", staticNetwork.pass ? "PASS" : "FAIL", staticNetwork.value);
@@ -31,7 +31,7 @@ const checks = [
   unit,
   ...combineSeeds(scans),
   assets,
-  ...await browserSuite(staticNetwork),
+  ...await browserSuite(staticNetwork, seeds),
 ];
 const report = { pass: checks.every((check) => check.pass), checks };
 await writeFile(new URL("report.json", reportDirectory), `${JSON.stringify(report, null, 2)}\n`);

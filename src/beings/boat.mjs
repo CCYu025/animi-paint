@@ -74,5 +74,5 @@ export function sampleWake(t, event) {
     left.push({ x: stern, y: y - opening, alpha });
     right.push({ x: stern, y: y + opening, alpha });
   }
-  return { id: "wake", z: 60, alpha: 1, left, right };
+  return { id: "wake", z: 60, strokeWidth: 0.0022, alpha: 1, left, right };
 }

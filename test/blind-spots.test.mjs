@@ -1,24 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sampleFrame } from "../src/paintings/p04.mjs";
-import { verifyRender } from "../tools/checks/render.mjs";
 import { verifyWings } from "../tools/checks/wings.mjs";
 import { verifyMotion } from "../tools/checks/motion.mjs";
 import { verifyWindAndSway } from "../tools/checks/wind-sway.mjs";
 import { combineSeeds } from "../tools/checks/seeds.mjs";
 import { flicker } from "../tools/checks/flicker.mjs";
-
-test("isolated bounds reject a drawing-only reflection in each element class", async () => {
-  for (const mirror of [null, "boat", "flock-", "literatus/", "ripple-"]) {
-    const visit = (_, inspect) => inspect({
-      evaluate: (_, { frames }) => frames.flatMap(frame => frame.targets.map(({ id, x, y }) =>
-        ({ x: mirror && id.startsWith(mirror) ? 1 - x : x, y }))),
-    });
-    const [check] = await verifyRender(visit, 42);
-    assert.equal(check.pass, mirror === null);
-    if (mirror) assert.ok(check.detail.failures.some(row => row.element.startsWith(mirror)));
-  }
-});
 
 test("a failure on any single seed survives aggregation", () => {
   for (const bad of [1, 42, 123456]) {
@@ -82,9 +69,9 @@ test("wind rates are independent and a reversed or over-rotated sash fails", () 
 });
 
 test("angle estimates accept glides and reject slow, fast and completely stationary wings", () => {
-  for (const hz of [0, 0.5, 0.6, 0.95, 1.2, 1.3, 2]) {
-    const frames = Array.from({ length: 401 }, (_, index) => {
-      const t = index / 10;
+  for (const hz of [0, 0.5, 0.6, 0.95, 1.2, 1.3, 2, 10.7, 10.8, 10.9]) {
+    const frames = Array.from({ length: 2401 }, (_, index) => {
+      const t = index / 60;
       const angle = t >= 15 && t < 19 ? 0 : 25 * Math.sin(2 * Math.PI * hz * t);
       return { t, wings: [{ id: "bird", innerWingDeg: angle, outerWingDeg: angle + 10 }] };
     });

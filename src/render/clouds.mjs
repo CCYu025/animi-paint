@@ -61,6 +61,6 @@ export function createMist({ cloudMasks, paperRGB }) {
     brush.globalCompositeOperation = "destination-in";
     brush.fillStyle = fade;
     brush.fillRect(0, 0, strip.width, strip.height);
-    ctx.drawImage(strip, -tile.width / 2, -tile.height / 2, tile.width, tile.height);
+    ctx.drawImage(strip, -0.5, -0.5, 1, 1);
   };
 }

@@ -46,14 +46,16 @@ function waterWash(frame) {
   }
   brush.putImageData(pixels, 0, 0);
   const wash = brush.createPattern(surface, "no-repeat");
-  return (ctx, area) => {
-    ctx.scale(area.width / width, area.height / height);
+  return ctx => {
+    ctx.save();
+    ctx.scale(1 / width, 1 / height);
     ctx.fillStyle = wash;
     ctx.fillRect(0, 0, width, height);
+    ctx.restore();
   };
 }
 
-function ridge(ctx, { points, y, fadeY }, palette) {
+function ridge(ctx, { points, y, fadeY, strokeWidth }, palette) {
   const wash = ctx.createLinearGradient(0, y, 0, fadeY);
   wash.addColorStop(0, palette.ink);
   wash.addColorStop(0.65, palette.ink + "44");
@@ -62,7 +64,7 @@ function ridge(ctx, { points, y, fadeY }, palette) {
   ctx.beginPath();
   ctx.moveTo(...points[0]);
   for (const point of points.slice(1)) ctx.lineTo(...point);
-  ctx.lineWidth = 0.003;
+  ctx.lineWidth = strokeWidth;
   ctx.stroke();
   ctx.lineTo(points.at(-1)[0], fadeY);
   ctx.lineTo(points[0][0], fadeY);
@@ -81,7 +83,7 @@ function cliff(ctx, rock, palette) {
   line(ctx, [[0,2.01],[0.08,1.97],[0.035,2.12],[0.07,2.15],[0,2.35]]);
   line(ctx, [[0.03,2.4],[0.12,2.25],[0.19,2.21],[0.13,2.4]]);
   ctx.globalAlpha = rock.alpha;
-  line(ctx, outline, 0.009);
+  line(ctx, outline, rock.strokeWidth);
   line(ctx, [[0.02,2.02],[0.12,1.974],[0.26,2.01],[0.17,2.045],[0.14,2.16]], 0.003);
   for (let i = 0; i < 26; i++) {
     const x = (i * 0.087) % 0.32;
@@ -90,20 +92,16 @@ function cliff(ctx, rock, palette) {
   }
 }
 
-function bough(width) {
-  return (ctx, { length }, palette) => {
-    ctx.scale(length, width);
-    line(ctx, [[-0.02,-0.59],[0.28,-0.50],[0.57,-0.12],[0.82,-0.31],[1.03,-0.12],
-      [1,0.14],[0.81,0.03],[0.57,0.43],[0.27,0.28],[0,0.63]]);
-    ctx.fillStyle = "rgb(" + palette.paperRGB.join(",") + ")";
-    ctx.globalAlpha *= 0.34;
-    line(ctx, [[0,-0.31],[0.29,-0.32],[0.54,0.11],[0.26,-0.08]]);
-    line(ctx, [[0.45,0.17],[0.60,0.12],[0.79,-0.18],[0.59,0.26]]);
-  };
+function bough(ctx, part, palette) {
+  line(ctx, [[-0.02,-0.59],[0.28,-0.50],[0.57,-0.12],[0.82,-0.31],[1.03,-0.12],
+    [1,0.14],[0.81,0.03],[0.57,0.43],[0.27,0.28],[0,0.63]]);
+  ctx.fillStyle = "rgb(" + palette.paperRGB.join(",") + ")";
+  ctx.globalAlpha *= 0.34;
+  line(ctx, [[0,-0.31],[0.29,-0.32],[0.54,0.11],[0.26,-0.08]]);
+  line(ctx, [[0.45,0.17],[0.60,0.12],[0.79,-0.18],[0.59,0.26]]);
 }
 
 function needles(ctx, part) {
-  ctx.scale(part.length, part.length);
   for (const [x,y] of [[0,0],[0.48,-0.48],[0.46,0.49],[0.88,0.08],[0.17,0.83]]) {
     ctx.globalAlpha = part.alpha * 0.42;
     oval(ctx, x, y, 0.39, 0.64, 0.36);
@@ -116,18 +114,15 @@ function needles(ctx, part) {
   }
 }
 
-function limb(width) {
-  return (ctx, part) => {
-    ctx.lineWidth = width * part.scale;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(part.length, 0);
-    ctx.stroke();
-  };
+function limb(ctx, part) {
+  // Draw in a square coordinate system to keep the end caps circular.
+  ctx.save();
+  ctx.scale(1, part.width / part.height);
+  line(ctx, [[0, 0], [1, 0]], part.height / part.width);
+  ctx.restore();
 }
 
-function robe(ctx, { length, draw }, palette) {
-  ctx.scale(length, length);
+function robe(ctx, { draw }, palette) {
   const hem = draw === "boatman-robe" ? 0 : -0.80;
   const shape = [[hem,-0.40],[0.42,-0.21],[0.88,-0.27],[1,0],[0.9,0.23],[0.23,0.17],[hem,0.42]];
   ctx.fillStyle = palette.indigo;
@@ -136,16 +131,14 @@ function robe(ctx, { length, draw }, palette) {
   line(ctx, [[0.95,-0.08],[0.27,0.07],[hem,-0.14]], 0.042);
 }
 
-function head(ctx, { length }, palette) {
-  ctx.scale(length, length);
+function head(ctx, part, palette) {
   oval(ctx, 0.52, 0, 0.58, 0.43);
   ctx.fillRect(0.88,-0.48,0.34,0.86);
   ctx.fillStyle = palette.ochre;
   oval(ctx, 0.48, 0.19, 0.37, 0.29);
 }
 
-function feather(ctx, part) {
-  ctx.scale(part.length, part.length);
+function feather(ctx) {
   line(ctx, [[-0.13,0],[0.22,-0.26],[1.18,-0.04],[0.76,0.16],[0,0.17]]);
 }
 
@@ -155,7 +148,7 @@ function wake(ctx, trail) {
       const a = arm[i-1];
       const b = arm[i];
       ctx.globalAlpha = a.alpha;
-      line(ctx, [[a.x,a.y],[b.x,b.y]], 0.0022);
+      line(ctx, [[a.x,a.y],[b.x,b.y]], trail.strokeWidth);
     }
   }
 }
@@ -164,21 +157,20 @@ export function createPainter(initial) {
   const registry = createDrawRegistry({
     paper: (ctx, paper, palette) => {
       ctx.fillStyle = "rgb(" + palette.paperRGB.join(",") + ")";
-      ctx.fillRect(0, 0, paper.width, paper.height);
+      ctx.fillRect(0, 0, 1, 1);
     },
     ridge,
     water: waterWash(initial),
     cloud: createMist(initial),
-    ripple: (ctx, { points }) => {
+    ripple: (ctx, { points, strokeWidth }) => {
       ctx.beginPath();
       ctx.moveTo(...points[0]);
       ctx.quadraticCurveTo(...points[1], ...points[2]);
-      ctx.lineWidth = 0.0024;
+      ctx.lineWidth = strokeWidth;
       ctx.stroke();
     },
     wake,
     boat: (ctx, boat, palette) => {
-      ctx.scale(boat.hullWidth, boat.hullHeight);
       ctx.beginPath();
       ctx.moveTo(-0.5, -1);
       ctx.quadraticCurveTo(0, -0.26, 0.5, -1);
@@ -193,21 +185,20 @@ export function createPainter(initial) {
       ctx.lineWidth = 0.075;
       ctx.stroke();
     },
-    "boatman-robe": robe, "boatman-arm": limb(0.006), "boatman-head": head, pole: limb(0.002),
-    cliff, robe, "robe-leg": limb(0.009), "robe-sleeve": limb(0.012),
-    shoe: limb(0.005), "literatus-head": head,
+    "boatman-robe": robe, "boatman-arm": limb, "boatman-head": head, pole: limb,
+    cliff, robe, "robe-leg": limb, "robe-sleeve": limb,
+    shoe: limb, "literatus-head": head,
     sash: (ctx, part, palette) => {
       ctx.strokeStyle = palette.ochre;
-      limb(0.005)(ctx, part);
+      limb(ctx, part);
     },
-    "pine-trunk": bough(0.046), "pine-branch": bough(0.022), "pine-twig": bough(0.012),
+    "pine-trunk": bough, "pine-branch": bough, "pine-twig": bough,
     "pine-needles": needles,
-    "goose-wing": feather, "goose-wing-tip": feather, "goose-head": limb(0.18),
-    "goose-body": (ctx, part) => oval(ctx, 0, 0, part.length, part.length * 0.39),
+    "goose-wing": feather, "goose-wing-tip": feather, "goose-head": limb,
+    "goose-body": ctx => oval(ctx, 0, 0, 1, 0.39),
     seal: (ctx, seal, palette) => {
       ctx.fillStyle = palette.seal;
-      ctx.fillRect(0, 0, seal.width, seal.height);
-      ctx.scale(seal.width, seal.height);
+      ctx.fillRect(0, 0, 1, 1);
       ctx.strokeStyle = "rgb(" + palette.paperRGB.join(",") + ")";
       ctx.lineWidth = 0.055;
       ctx.strokeRect(0.13, 0.13, 0.74, 0.74);
@@ -215,7 +206,8 @@ export function createPainter(initial) {
     },
   });
 
-  return function paint(ctx, frame, core) {
+  return function paint(ctx, frame, core, log = []) {
+    let count = 0;
     ctx.save();
     ctx.setTransform(core.width, 0, 0, core.width, core.x, core.y);
     ctx.beginPath();
@@ -223,17 +215,31 @@ export function createPainter(initial) {
     ctx.clip();
     ctx.lineCap = ctx.lineJoin = "round";
     ctx.fillStyle = ctx.strokeStyle = frame.palette.ink;
-    for (const { draw, element } of frame.layers) {
+    for (const { id, draw, element } of frame.layers) {
       ctx.save();
       ctx.globalAlpha = element.alpha;
       // Paths already contain world coordinates. Rig parts use their pivot as local origin.
       if (!element.points && draw !== "wake") {
         ctx.translate(element.x, element.y);
         ctx.rotate(radians(element.worldDeg ?? element.angleDeg ?? 0));
+        ctx.scale(element.hullWidth ?? element.width, element.hullHeight ?? element.height);
       }
+      const { a, b, c, d, e, f } = ctx.getTransform();
       registry[draw].fn(ctx, element, frame.palette);
+      // Publish only completed draws and reuse the previous frame's records.
+      const entry = log[count] ??= {};
+      entry.id = id;
+      entry.draw = draw;
+      entry.a = a;
+      entry.b = b;
+      entry.c = c;
+      entry.d = d;
+      entry.e = e;
+      entry.f = f;
+      count++;
       ctx.restore();
     }
+    log.length = count;
     ctx.restore();
   };
 }

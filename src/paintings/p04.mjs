@@ -32,15 +32,23 @@ export const palette = freezeData({
 const shore = [[0.37, 2.034], [0.285, 2.095], [0.30, 2.18], [0.214, 2.24], [0.18, 2.4]];
 const scenery = freezeData([
   { id: "paper", z: 0, draw: "paper", x: 0, y: 0, width: 1, height: 2.4, alpha: 1 },
-  { id: "far-ridge", z: 10, draw: "ridge", x: 0.58, y: 1.42, fadeY: 1.60, alpha: 0.14,
+  { id: "far-ridge", z: 10, draw: "ridge", strokeWidth: 0.003, x: 0.58, y: 1.42, fadeY: 1.60, alpha: 0.14,
     points: [[0.26, 1.60], [0.37, 1.57], [0.60, 1.50], [0.74, 1.42], [0.86, 1.48], [0.94, 1.45], [1, 1.49]] },
-  { id: "near-ridge", z: 11, draw: "ridge", x: 0.28, y: 1.50, fadeY: 1.69, alpha: 0.19,
+  { id: "near-ridge", z: 11, draw: "ridge", strokeWidth: 0.003, x: 0.28, y: 1.50, fadeY: 1.69, alpha: 0.19,
     points: [[0, 1.65], [0.20, 1.58], [0.35, 1.50], [0.50, 1.57], [0.65, 1.60], [0.92, 1.65], [1, 1.69]] },
   { id: "water", z: 50, draw: "water", x: 0.18, y: 1.90, width: 0.82, height: 0.50, alpha: 0.11, shore },
-  { id: "cliff", z: 80, draw: "cliff", x: 0, y: 1.96, alpha: 0.66,
+  { id: "cliff", z: 80, draw: "cliff", strokeWidth: 0.009, x: 0, y: 1.96, alpha: 0.66,
     points: [[0, 1.97], [0.09, 1.90], [0.18, 1.93], [0.206, 1.981], [0.346, 1.981], ...shore, [0, 2.4]] },
   { id: "seal", z: 110, draw: "seal", x: 0.13, y: 0.23, width: 0.087, height: 0.087, alpha: 0.89 },
 ]);
+
+// Cross-sections in rig units. Other articulated parts use a square local
+// coordinate system with one side equal to the length of the joint.
+const thickness = {
+  "pine-trunk": 0.046, "pine-branch": 0.022, "pine-twig": 0.012,
+  "boatman-arm": 0.006, pole: 0.002, "robe-leg": 0.009,
+  "robe-sleeve": 0.012, shoe: 0.005, sash: 0.005, "goose-head": 0.18,
+};
 
 const pineOrigin = freezeData([0.155, 1.955]);
 const tips = pineRig.parts.filter(({ id }) => !pineRig.parts.some(({ parent }) => parent === id));
@@ -145,7 +153,11 @@ function createPainting(seed) {
       layer(boat, "boat"),
     ];
     for (const entity of [...birds, boat, person, { id: "pine", parts: treeParts }]) {
-      for (const part of entity.parts) layers.push(layer(part, part.draw, `${entity.id}/${part.id}`));
+      for (const part of entity.parts) {
+        part.width = part.length;
+        part.height = thickness[part.draw] ? thickness[part.draw] * part.scale : part.length;
+        layers.push(layer(part, part.draw, `${entity.id}/${part.id}`));
+      }
     }
     layers.sort((a, b) => a.z - b.z);
 

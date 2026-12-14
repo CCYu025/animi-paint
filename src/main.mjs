@@ -19,11 +19,12 @@ let state;
 let paint;
 let count = 0;
 const times = [];
+const drawLog = [];
 
 function draw(t) {
   state = sampleFrame(seed, t);
   const before = performance.now();
-  paint(ctx, state, core);
+  paint(ctx, state, core, drawLog);
   times.push(performance.now() - before);
   count++;
   if (times.length > 4096) times.shift();
@@ -38,6 +39,7 @@ function layout() {
   cancelAnimationFrame(request);
   if (state) offset = state.t;
   state = null;
+  drawLog.length = 0;
   const { width, height } = gallery.getBoundingClientRect();
   core = renderFrame(canvas, menu.value === "scroll" ? "scroll" : "hanging", width, height);
   canvas.setAttribute("aria-label", menu.value === "04" ? "孤松望雁" : "空白畫框");
@@ -90,6 +92,7 @@ window.__animi = {
     start = performance.now();
   },
   probe, sampleLuma,
+  drawLog: () => structuredClone(drawLog),
   renderTimes: () => times.slice(),
 };
 menu.addEventListener("change", layout);
