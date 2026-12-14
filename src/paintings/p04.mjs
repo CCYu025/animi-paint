@@ -132,6 +132,8 @@ function createPainting(seed) {
       localWind: wind(transforms[id].tipX, t).strength, ...sway[id],
     }));
 
+    branchTips.push(person.parts.find(part => part.id === "sash"));
+
     function layer(element, draw, id = element.id) {
       return { id, z: element.z, draw, element };
     }

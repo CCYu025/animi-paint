@@ -1,4 +1,4 @@
-const frozen = "&seed=42&t=137.25&frozen=1";
+const frozen = "&t=137.25&frozen=1";
 
 // Read the actual destination rectangles, including the current canvas transform.
 // Comparing only independent hashes would miss a repeatable reversal of cloud motion.
@@ -46,18 +46,18 @@ async function fingerprint(page, playing) {
   }, playing);
 }
 
-export async function determinism(visit) {
+export async function determinism(visit, seed) {
   const results = [];
   for (const live of [false, false, true]) {
-    results.push(await visit(live ? "&seed=42&t=130" : frozen,
+    results.push(await visit("&seed=" + seed + (live ? "&t=130" : frozen),
       page => fingerprint(page, live), page => page.addInitScript(observeClouds)));
   }
   const value = results.filter(result => !result.valid || result.hash !== results[0].hash).length;
   return [{ id: "V-DET", pass: value === 0, value, threshold: 0, detail: { samples: results.length, results } }];
 }
 
-export async function paletteAndBlank(visit) {
-  const readings = await visit(frozen, page => page.evaluate(() => {
+export async function paletteAndBlank(visit, seed) {
+  const readings = await visit("&seed=" + seed + frozen, page => page.evaluate(() => {
     const api = window.__animi;
     const { events, cycle, palette, paperRGB, core, sealRect } = api.probe();
     const times = events.map(event => (event.t0 + event.t1) / 2);

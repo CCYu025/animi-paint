@@ -1,8 +1,9 @@
 import { sampleFrame } from "../../src/paintings/p04.mjs";
 
 function at(seed, t) {
-  const { wind, beings, clouds, ripples, branchTips, cycle, events } = sampleFrame(seed, t);
-  return { t, wind, beings, clouds, ripples, branchTips, cycle, events };
+  const { wind, beings, birds, clouds, ripples, branchTips, cycle, events } = sampleFrame(seed, t);
+  const wings = birds.map(({ id, innerWingDeg, outerWingDeg }) => ({ id, innerWingDeg, outerWingDeg }));
+  return { t, wind, beings, wings, clouds, ripples, branchTips, cycle, events };
 }
 
 export function scanFrames(seed = 42) {

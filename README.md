@@ -9,7 +9,7 @@
 ## 驗證
 
 - `npm test` 執行核心單元測試。
-- `npm run verify` 執行 13 項檢查，結果寫入 `.verify/report.json`。全部通過時結束代碼為 `0`。
+- `npm run verify` 執行 15 項檢查，結果寫入 `.verify/report.json`。全部通過時結束代碼為 `0`。Node 掃描使用 1、42 和一個隨機種子。可將報告 `detail.seeds` 的第三個值設為環境變數 `VERIFY_SEED` 重跑。
 - `npm run perf:large` 在 2560×1440、DPR 2 量測平均幀率及繪圖耗時 P95。
 
 瀏覽器型檢查需要環境提供 Playwright、Chromium 和本機監聽埠權限。V-NET 合併靜態網址掃描和瀏覽器請求紀錄。

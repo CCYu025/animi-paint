@@ -1,3 +1,6 @@
+import { randomInt } from "node:crypto";
+import { combineSeeds } from "./checks/seeds.mjs";
+import { verifyWings } from "./checks/wings.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { verifyAssets } from "./checks/assets.mjs";
@@ -12,13 +15,21 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const reportDirectory = new URL("../.verify/", import.meta.url);
 await mkdir(reportDirectory, { recursive: true });
 const unit = verifyUnit(root, fileURLToPath(reportDirectory));
-const scan = scanFrames();
+const thirdSeed = process.env.VERIFY_SEED === undefined ? randomInt(43, 2 ** 32) : Number(process.env.VERIFY_SEED);
+if (!Number.isInteger(thirdSeed) || thirdSeed < 0 || thirdSeed >= 2 ** 32 || [1, 42].includes(thirdSeed)) {
+  throw new Error("VERIFY_SEED must be a distinct unsigned 32-bit integer");
+}
+const seeds = [1, 42, thirdSeed];
+console.log("Scan seeds", seeds.join(", "));
+const scans = seeds.map(seed => {
+  const scan = scanFrames(seed);
+  return [...verifyMotion(scan), ...verifyWindAndSway(scan), verifyWings(scan)];
+});
 const [assets, staticNetwork] = await Promise.all([verifyAssets(root), verifyStaticNetwork(root)]);
 console.log("V-NET static", staticNetwork.pass ? "PASS" : "FAIL", staticNetwork.value);
 const checks = [
   unit,
-  ...verifyMotion(scan),
-  ...verifyWindAndSway(scan),
+  ...combineSeeds(scans),
   assets,
   ...await browserSuite(staticNetwork),
 ];

@@ -41,10 +41,10 @@ export async function withBrowser(run, large = false) {
   }
 }
 
-export async function performanceChecks(visit, retry = true) {
+export async function performanceChecks(visit, retry = true, seed = 1) {
   const attempts = [];
   async function measure() {
-    return visit("", page => page.evaluate(() => new Promise(resolve => {
+    return visit("&seed=" + seed, page => page.evaluate(() => new Promise(resolve => {
       const api = window.__animi;
       let warmup;
       let start;

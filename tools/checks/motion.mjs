@@ -8,6 +8,7 @@ export function verifyMotion({ seed, frames, cycles }) {
   let intervals = 0;
   let maxSpeed = 0;
   let maxMoving = 0;
+  const drift = { clouds: { samples: 0, max: 0 }, ripples: { samples: 0, max: 0 } };
   let speedFailure;
   let countFailure;
 
@@ -16,6 +17,16 @@ export function verifyMotion({ seed, frames, cycles }) {
     const now = frames[i];
     if (before.t < cycles[0].t0) continue;
     const duration = now.t - before.t;
+    for (const [kind, stats] of Object.entries(drift)) {
+      const previous = new Map(before[kind].map(item => [item.id, item.x]));
+      for (const { id, x } of now[kind]) {
+        if (!previous.has(id)) continue;
+        const speed = Math.abs(x - previous.get(id)) / duration;
+        if (!Number.isFinite(speed) || speed > 0.01) speedFailure ??= { t: now.t, element: id, speed };
+        if (Number.isFinite(speed)) stats.max = Math.max(stats.max, speed);
+        stats.samples++;
+      }
+    }
     const prior = new Map(before.beings.map((being) => [being.id, being]));
     const moving = [];
     for (const { id, x, y } of now.beings) {
@@ -50,12 +61,14 @@ export function verifyMotion({ seed, frames, cycles }) {
     !samples || quiet < quietThreshold || overlap > overlapThreshold,
   ).map(({ index, t0, t1, quiet, overlap }) => ({ t: t0, t1, element: `cycle-${index}`, quiet, overlap }));
 
+  const missing = Object.entries(drift).filter(([, stats]) => !stats.samples)
+    .map(([element]) => ({ t: cycles[0].t0, element }));
+  if (!samples) missing.push({ t: cycles[0].t0, element: "beings" });
   return [
     {
-      id: "V-MOTION", pass: samples > 0 && !speedFailure && !countFailure, value: maxSpeed,
-      threshold: { maxSpeed: maximumSpeed, maxMoving: 3 },
-      detail: { samples, seed, maxMoving, maxSpeed, speedFailure, countFailure,
-        missing: samples ? undefined : { t: cycles[0].t0, element: "beings" } },
+      id: "V-MOTION", pass: !missing.length && !speedFailure && !countFailure, value: maxSpeed,
+      threshold: { maxSpeed: maximumSpeed, maxMoving: 3, horizontalDrift: 0.01 },
+      detail: { samples, seed, maxMoving, maxSpeed, speedFailure, countFailure, drift, missing },
     },
     {
       id: "V-MOTION-QUIET", pass: intervals > 0 && cycleFailures.length === 0, value: minQuiet,

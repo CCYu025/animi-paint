@@ -7,6 +7,7 @@ const variance = size * (size ** 2 - 1) / 12;
 
 export function peakAboveThree(series) {
   if (series.length !== size || !series.every(Number.isFinite)) throw new Error("Invalid luminance samples");
+  if (series.every(value => value === series[0])) return { amplitude: 0, frequency: 0 };
   const mean = series.reduce((a,b) => a + b) / size;
   const slope = series.reduce((sum, y, i) => sum + (i-center)*y, 0) / variance;
   const values = series.map((y, i) => (y - mean - slope*(i-center)) * hann[i]);
@@ -25,11 +26,11 @@ export function peakAboveThree(series) {
   return peak;
 }
 
-export async function flicker(visit) {
-  const peaks = await visit("&seed=42&frozen=1", async page => {
+export async function flicker(visit, seed) {
+  const peaks = await visit("&seed=" + seed + "&frozen=1", async page => {
     const events = await page.evaluate(() => window.__animi.probe().events);
     const peaks = [];
-    for (const kind of ["flock", "gust"]) {
+    for (const kind of ["flock", "gust", "walk", "boat"]) {
       const event = events.find(item => item.kind === kind);
       if (!event) throw new Error("Missing event at t=0: " + kind);
       const start = (event.t0 + event.t1)/2 - 5 + (kind === "gust" ? 2 : 0);
@@ -49,6 +50,6 @@ export async function flicker(visit) {
     return peaks;
   });
   const worst = peaks.reduce((a,b) => a.amplitude >= b.amplitude ? a : b);
-  return [{ id: "V-FLICKER", pass: peaks.length === 130 && worst.amplitude <= 0.004,
-    value: worst.amplitude, threshold: 0.004, detail: { samples: size * 2, series: peaks.length, worst } }];
+  return [{ id: "V-FLICKER", pass: peaks.length === 260 && worst.amplitude <= 0.004,
+    value: worst.amplitude, threshold: 0.004, detail: { samples: size * 4, series: peaks.length, worst } }];
 }

@@ -1,7 +1,7 @@
 import { setTimeout } from "node:timers/promises";
 
-export async function verifyBrowserNetwork(visit) {
-  return visit("", async (page, external) => {
+export async function verifyBrowserNetwork(visit, seed) {
+  return visit("&seed=" + seed, async (page, external) => {
     const initial = await page.evaluate(() => window.__animi.probe().t);
     await setTimeout(15000);
     const final = await page.evaluate(() => window.__animi.probe().t);

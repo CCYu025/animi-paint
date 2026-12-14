@@ -1,4 +1,4 @@
-import { clamp01, radians, smoothstep } from "../core/math.mjs";
+import { clamp01, degrees, radians, smoothstep } from "../core/math.mjs";
 import { frameParts, pose, worldTransforms } from "../core/rig.mjs";
 import { swayComponents, swayLimit } from "../core/sway.mjs";
 
@@ -67,12 +67,17 @@ export function samplePerson(t, walkEvent, lookEvent, wind) {
   angles.torso += radians(2.2) * Math.sin(4 * Math.PI * progress) * Math.sin(Math.PI * progress);
   for (const side of ["far", "near"]) plantFoot(angles, side, footAt(progress, side), x);
 
-  const air = wind(x, t);
+  // Hold the walking pose fixed when measuring wind displacement.
+  const origin = [x, hip[1]];
+  const rest = worldTransforms(personRig, angles, origin, scale).sash;
+  const air = wind(rest.tipX, t);
   const sashSway = swayComponents("willow", air, t, 0.3, 0.8, swayLimit(air.strength));
   // A hanging part bends toward the wind when its rotation decreases for rightward wind.
   angles.sash -= radians(sashSway.biasDeg + sashSway.oscillationDeg);
   const z = 90;
-  const parts = frameParts(personRig, worldTransforms(personRig, angles, [x, hip[1]], scale), z, scale, 0.92);
-  Object.assign(parts.find(({ id }) => id === "sash"), sashSway, { species: "willow" });
+  const parts = frameParts(personRig, worldTransforms(personRig, angles, origin, scale), z, scale, 0.92);
+  const sash = parts.find(({ id }) => id === "sash");
+  Object.assign(sash, sashSway, { species: "willow", restWorldDeg: degrees(rest.angle),
+    restTipX: rest.tipX, restTipY: rest.tipY, localWind: wind(sash.tipX, t).strength });
   return { id: "literatus", kind: "person", x, y: hip[1], z, angleDeg: 0, alpha: 0.92, parts };
 }

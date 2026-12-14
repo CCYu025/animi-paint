@@ -2,10 +2,13 @@ import { withBrowser, performanceChecks } from "./browser.mjs";
 import { determinism, paletteAndBlank } from "./pixels.mjs";
 import { flicker } from "./flicker.mjs";
 import { verifyBrowserNetwork } from "./net-browser.mjs";
+import { verifyRender } from "./render.mjs";
+import { combineSeeds } from "./seeds.mjs";
 
 const tasks = [
+  [verifyRender, { "V-RENDER": 0.01 }],
   [determinism, { "V-DET": 0 }],
-  [performanceChecks, { "V-FPS": 55, "V-FRAME": 12 }],
+  [(visit, seed) => performanceChecks(visit, true, seed), { "V-FPS": 55, "V-FRAME": 12 }],
   [paletteAndBlank, { "V-PALETTE": 0.005, "V-BLANK": 0.3 }],
   [flicker, { "V-FLICKER": 0.004 }],
   [verifyBrowserNetwork, { "V-NET": 0 }],
@@ -24,11 +27,18 @@ export async function browserSuite(staticNetwork) {
     checks = await withBrowser(async visit => {
       const results = [];
       for (const [run, thresholds] of tasks) {
-        try {
-          results.push(...await run(visit));
-        } catch (error) {
-          results.push(...failed(thresholds, error));
+        const runs = [];
+        for (const seed of [1, 42]) {
+          let checks;
+          try {
+            checks = await run(visit, seed);
+          } catch (error) {
+            checks = failed(thresholds, error);
+          }
+          for (const check of checks) check.detail.seed = seed;
+          runs.push(checks);
         }
+        results.push(...combineSeeds(runs));
       }
       return results;
     });
