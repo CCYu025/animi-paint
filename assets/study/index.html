@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>山水畫風對照</title>
+<style>
+body{margin:0;background:#2b2925;color:#eee5cf;font-family:"Noto Serif TC","PMingLiU",serif}
+header{padding:20px 28px 4px}
+h1{font-weight:500;font-size:22px;margin:0 0 6px}
+p.hint{margin:0;color:#b9ae95;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:22px;padding:20px 28px 40px}
+figure{margin:0;background:#3a3631;padding:10px 10px 12px;border-radius:6px;cursor:zoom-in}
+figure img{width:100%;aspect-ratio:811/1939;object-fit:cover;display:block;border:6px solid #d8ccb0;box-sizing:border-box}
+figcaption{margin-top:8px;font-size:15px}
+figcaption small{display:block;color:#b9ae95;font-size:13px;margin-top:3px;line-height:1.5}
+.tag{display:inline-block;font-size:12px;padding:1px 6px;border-radius:4px;margin-left:6px;background:#4a5a44;color:#dfe8d4}
+.tag.redo{background:#6b3a2e;color:#f3d6cc}
+#view{position:fixed;inset:0;background:rgba(20,18,16,.94);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+#view img{max-height:96vh;max-width:96vw}
+</style>
+</head>
+<body>
+<header>
+<h1>山水畫風對照（10 種）</h1>
+<p class="hint">點一下圖可以放大，再點一下關閉。入選 5 幅：01、02、04、09、10。其餘 5 幅保留為候補（見 docs/spec.md §5.1）。</p>
+</header>
+<div class="grid" id="grid"></div>
+<div id="view"><img alt=""></div>
+<script>
+const items = [
+ ["01-northern-song-monumental.png","01 北宋全景巨碑式","主峰頂天、雨點皴、三疊瀑布、山腳行旅人。氣勢最大。","pick"],
+ ["02-blue-green.png","02 青綠山水","石青石綠重彩，江水、樓閣、漁舟、柳樹。最熱鬧鮮豔。","pick"],
+ ["03-gold-and-blue-green.png","03 金碧山水","青綠加泥金勾邊，宮闕、捲雲、瀑布。最華麗，人物少。","alt"],
+ ["04-southern-song-one-corner.png","04 南宋邊角式","景集一角、大片留白，高士望遠、孤舟。最有意境、最好做動畫。","pick"],
+ ["05-mi-cloudy-mountains.png","05 米氏雲山","米點積墨、雲霧繚繞、江上漁舟。","alt"],
+ ["06-yuan-light-crimson.png","06 元代淺絳","水墨加淡赭，茅屋、小橋、策杖人。溫和平遠。","alt"],
+ ["07-yuan-sparse-riverbank.png","07 元代一河兩岸","極簡、空亭疏樹、遠山一抹、雙鳥。最清冷。","alt"],
+ ["08-yuan-dense-texture.png","08 元代繁密式","牛毛皴層疊、山勢盤旋、隱居茅屋。最繁密。","alt"],
+ ["09-ming-wumen-literati.png","09 明代吳門文人","松下雅集、園林、小橋流水。人物最多、最有故事。","pick"],
+ ["10-qing-splashed-ink.png","10 清代寫意潑墨","大筆潑墨、飛瀑、撐篙人。最奔放。","pick"]
+];
+const grid = document.getElementById("grid"), view = document.getElementById("view");
+for (const [f,t,d,s] of items) {
+  const fig = document.createElement("figure");
+  const img = document.createElement("img"); img.src = f + "?v=" + Date.now(); img.alt = t; img.loading = "lazy";
+  const cap = document.createElement("figcaption"); cap.textContent = t;
+  const tag = document.createElement("span"); tag.className = "tag" + (s === "alt" ? " redo" : ""); tag.textContent = s === "pick" ? "入選" : "候補";
+  cap.appendChild(tag);
+  const sm = document.createElement("small"); sm.textContent = d; cap.appendChild(sm);
+  fig.append(img, cap);
+  fig.onclick = () => { view.firstChild.src = img.src; view.style.display = "flex"; };
+  grid.appendChild(fig);
+}
+view.onclick = () => { view.style.display = "none"; };
+</script>
+</body>
+</html>
