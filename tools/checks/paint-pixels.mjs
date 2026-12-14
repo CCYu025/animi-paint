@@ -59,12 +59,30 @@ function markerCenters({ data, width, height }) {
   return colors.map(({ x, y, weight }) => weight ? [x / weight, y / weight] : null);
 }
 
-export function measureParts(core, targets) {
+export function partScale(core, layer, bounds, asset) {
+  // A steep quadratic can span many rows even when its stroke is a hairline.
+  const stroke = !asset && layer.draw === "ripple" ? layer.element.strokeWidth * core.width : Infinity;
+  return Math.min(widthOf(bounds), heightOf(bounds), stroke) < 8 ? 8 : 1;
+}
+
+export function partErrors(bounds, actual, region, scale) {
+  // alphaBounds counts whole raster cells, including partially covered edges.
+  // Project onto the same grid before comparing either extent or centre.
+  const expected = rect(Math.floor(bounds.left * scale), Math.floor(bounds.top * scale),
+    Math.ceil(bounds.right * scale), Math.ceil(bounds.bottom * scale));
+  const sizeError = Math.max(Math.abs(widthOf(actual) / widthOf(expected) - 1),
+    Math.abs(heightOf(actual) / heightOf(expected) - 1));
+  const dx = actual.left + actual.right - expected.left - expected.right;
+  const dy = actual.top + actual.bottom - expected.top - expected.bottom;
+  const centerError = Math.hypot(region.left + dx / (2 * scale), region.top + dy / (2 * scale));
+  return { sizeError, centerError };
+}
+
+export function measureParts(core, targets, ctx = surface()) {
   const failures = [];
   const exemptions = [];
-  const ctx = surface();
   let samples = 0, enlarged = 0;
-  for (const { layer, bounds, paint, opacity } of targets) {
+  for (const { layer, bounds, paint, opacity, asset } of targets) {
     const fail = (reason, value) => failures.push({ element: layer.id, reason, value });
     if (!(opacity > layerLimits.visibleAlpha)) {
       exemptions.push({ element: layer.id, reason: "frameState opacity", value: opacity });
@@ -76,7 +94,7 @@ export function measureParts(core, targets) {
       continue;
     }
     const w = widthOf(bounds), h = heightOf(bounds);
-    const scale = Math.min(w, h) < 8 ? 8 : 1;
+    const scale = partScale(core, layer, bounds, asset);
     if (scale === 8) enlarged++;
     const region = integerBounds(bounds, Math.max(3, w / 2), Math.max(3, h / 2));
     const sw = widthOf(region) * scale, sh = heightOf(region) * scale;
@@ -85,16 +103,12 @@ export function measureParts(core, targets) {
     const image = ctx.getImageData(0, 0, sw, sh);
     const actual = alphaBounds(image);
     if (!actual) {
-      fail("no nontransparent pixels");
+      fail("no nontransparent pixels", { opacity, scale, bounds });
       continue;
     }
-    const sizeError = Math.max(Math.abs(widthOf(actual) / scale / w - 1),
-      Math.abs(heightOf(actual) / scale / h - 1));
-    const centerX = (actual.left + actual.right) / (2 * scale) + region.left;
-    const centerY = (actual.top + actual.bottom) / (2 * scale) + region.top;
-    const centerError = Math.hypot(centerX - (bounds.left + bounds.right) / 2, centerY - (bounds.top + bounds.bottom) / 2);
+    const { sizeError, centerError } = partErrors(bounds, actual, region, scale);
     if (sizeError > partLimits.size || centerError > partLimits.centerPx + partLimits.centerRatio * Math.max(w, h)) {
-      fail("part bounds", { sizeError, centerError, expected: bounds,
+      fail("part bounds", { sizeError, centerError, scale, expected: bounds,
         actual: rect(region.left + actual.left / scale, region.top + actual.top / scale,
           region.left + actual.right / scale, region.top + actual.bottom / scale) });
     }
@@ -182,6 +196,33 @@ function survivesForeground(ctx, targets, index, core, region) {
   return { isolatedMax, visibleMax };
 }
 
+// A complex clip can change how Canvas batches other draws in the frame.
+// Repeat a suspect comparison with identical prefix and suffix boundaries.
+// As in observeFrame, depth two is the outer save of each visible layer.
+function pairedDifference(api, ctx, t, index, id, whole, expected) {
+  const save = ctx.save, restore = ctx.restore;
+  const flush = () => ctx.getImageData(whole.left, whole.top, 1, 1);
+  function capture(hidden) {
+    let depth = 0, ordinal = -1;
+    ctx.save = function () {
+      if (++depth === 2 && ++ordinal === index) flush();
+      return save.call(this);
+    };
+    ctx.restore = function () {
+      restore.call(this);
+      if (depth-- === 2 && ordinal === index && !hidden) flush();
+    };
+    api.seek(t, { hide: hidden ? [id] : [] });
+    return words(read(ctx, whole));
+  }
+  try {
+    return difference(capture(false), capture(true), whole, whole, expected);
+  } finally {
+    delete ctx.save;
+    delete ctx.restore;
+  }
+}
+
 export function measureLayers(api, ctx, t, core, targets) {
   const whole = rect(core.x, core.y, core.x + core.width, core.y + core.height);
   const base = words(read(ctx, whole));
@@ -201,6 +242,11 @@ export function measureLayers(api, ctx, t, core, targets) {
       change = difference(base, words(read(ctx, whole)), whole, whole, expected);
     }
     const result = { element: layer.id, ...change };
+    if (change.outside > change.total * layerLimits.outside) {
+      result.initial = change;
+      change = pairedDifference(api, ctx, t, i, layer.id, whole, expected);
+      Object.assign(result, change);
+    }
     results.push(result);
     if (change.total) continue;
     if (!(opacity > layerLimits.visibleAlpha)) {

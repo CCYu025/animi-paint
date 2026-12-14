@@ -40,7 +40,7 @@ function serveFixtures(data, failedPath, status = 404) {
 function summarize(rows, entries, times, fixtureMode) {
   const render = { samples: 0, failures: [] };
   const part = { samples: 0, enlarged: 0, markers: 0, elapsedMs: 0, failures: [], exemptions: [] };
-  const layer = { samples: 0, elapsedMs: 0, failures: [], exemptions: [], contributing: 0 };
+  const layer = { samples: 0, elapsedMs: 0, failures: [], exemptions: [], paired: [], contributing: 0 };
   const coverage = new Map();
   const paths = new Set();
   for (const [i, row] of rows.entries()) {
@@ -58,6 +58,7 @@ function summarize(rows, entries, times, fixtureMode) {
     layer.elapsedMs += row.layerMs;
     for (const result of row.layer) {
       const { element, total, outside, exemption } = result;
+      if (result.initial) layer.paired.push({ t, ...result });
       const status = coverage.get(element) ?? { element };
       if (total) {
         status.contributed = true;
