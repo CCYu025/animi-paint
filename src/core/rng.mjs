@@ -21,3 +21,9 @@ export function createRng(seed) {
     },
   };
 }
+
+// Separate indexed streams allow direct access to an event or a cycle.
+export function createIndexedRng(seed, index, stream) {
+  const key = (seed >>> 0) ^ Math.imul(index, 0x9e3779b1) ^ Math.imul(stream, 0x85ebca6b);
+  return createRng(key);
+}

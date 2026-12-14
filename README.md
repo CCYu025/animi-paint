@@ -1,6 +1,6 @@
 # 會動的山水掛軸
 
-目前可在六幅空白畫框之間切換，包括五幅直式掛軸與一幅橫卷。
+選擇 04《孤松望雁》播放淡墨佔位動畫，其餘五幅顯示空白畫框。網址加上 `?p=04&seed=42&t=137.25&frozen=1` 可定格查看雁群與小舟。
 
 ## 啟動
 
@@ -9,6 +9,7 @@
 ## 驗證
 
 - `npm test` 執行核心單元測試。
-- `npm run verify` 依序執行單元測試（V-UNIT）與瀏覽器外部請求檢查（V-NET），結果寫入 `.verify/report.json`。兩項都通過時，結束代碼為 `0`，其餘情況為 `1`。
+- `npm run verify` 執行 15 項檢查，結果寫入 `.verify/report.json`。全部通過時結束代碼為 `0`。Node 掃描使用 1、42 和一個隨機種子。可將報告 `detail.seeds` 的第三個值設為環境變數 `VERIFY_SEED` 重跑。
+- `npm run perf:large` 在 2560×1440、DPR 2 量測平均幀率及繪圖耗時 P95。
 
-V-NET 使用環境預裝的 Playwright 與 Chromium。Playwright 必須可透過 Node 的模組搜尋路徑（例如 `NODE_PATH`）載入。若載入或啟動失敗，報告會記下原因並將 V-NET 判為失敗。
+瀏覽器型檢查需要環境提供 Playwright、Chromium 和本機監聽埠權限。V-NET 合併靜態網址掃描和瀏覽器請求紀錄。
