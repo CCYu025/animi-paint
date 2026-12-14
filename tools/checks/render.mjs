@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { sampleFrame, scheduleCycle } from "../../src/paintings/p04.mjs";
+import { requiredLayers, sampleFrame, scheduleCycle } from "../../src/paintings/p04.mjs";
 import { layerLimits, partLimits } from "./paint-pixels.mjs";
 import { renderLimits } from "./render-observe.mjs";
 
@@ -29,9 +28,14 @@ function serveFixtures(data, failedPath, status = 404) {
   return async page => {
     await page.route("**/assets/manifest.json", route => route.fulfill({ json: data }));
     for (const { path } of data.assets) {
+      const body = await readFile(new URL(path, fixtures)).catch(error => {
+        if (error.code !== "ENOENT") throw error;
+        return null;
+      });
       await page.route("**/assets/" + path, route => {
+        if (!body) return route.fulfill({ status: 404 });
         if (path === failedPath) return route.fulfill({ status, contentType: "image/png", body: "invalid PNG" });
-        return route.fulfill({ path: fileURLToPath(new URL(path, fixtures)), contentType: "image/png" });
+        return route.fulfill({ body, contentType: "image/png" });
       });
     }
   };
@@ -41,7 +45,10 @@ function summarize(rows, entries, times, fixtureMode) {
   const render = { samples: 0, failures: [] };
   const part = { samples: 0, enlarged: 0, markers: 0, elapsedMs: 0, failures: [], exemptions: [] };
   const layer = { samples: 0, elapsedMs: 0, failures: [], exemptions: [], paired: [], contributing: 0 };
-  const coverage = new Map();
+  const coverage = new Map(requiredLayers.map(element => [element, {
+    element, exemptions: 0, reasons: {}, contributions: 0,
+  }]));
+  layer.required = [...coverage.values()];
   const paths = new Set();
   for (const [i, row] of rows.entries()) {
     const t = times[i];
@@ -59,14 +66,18 @@ function summarize(rows, entries, times, fixtureMode) {
     for (const result of row.layer) {
       const { element, total, outside, exemption } = result;
       if (result.initial) layer.paired.push({ t, ...result });
-      const status = coverage.get(element) ?? { element };
-      if (total) {
-        status.contributed = true;
-        if (outside / total > layerLimits.outside) {
-          layer.failures.push({ t, element, reason: "difference outside expected bounds", outside, total });
-        }
-      } else if (exemption) {
+      const status = coverage.get(element) ?? { element, contributions: 0 };
+      if (total && outside / total > layerLimits.outside) {
+        layer.failures.push({ t, element, reason: "difference outside expected bounds", outside, total });
+      }
+      if (exemption) {
         layer.exemptions.push({ t, ...result });
+        if (status.reasons) {
+          status.exemptions++;
+          status.reasons[exemption] = (status.reasons[exemption] ?? 0) + 1;
+        }
+      } else if (total) {
+        status.contributions++;
       } else {
         status.requiredAt ??= t;
       }
@@ -74,7 +85,10 @@ function summarize(rows, entries, times, fixtureMode) {
     }
   }
   for (const status of coverage.values()) {
-    if (status.contributed) layer.contributing++;
+    if (status.contributions) layer.contributing++;
+    else if (status.reasons) {
+      layer.failures.push({ ...status, reason: "required layer has no non-exempt contribution" });
+    }
     else if (status.requiredAt !== undefined) {
       layer.failures.push({ t: status.requiredAt, element: status.element, reason: "no visible contribution in any sample" });
     }

@@ -6,7 +6,7 @@ import { compareFrame } from "../tools/checks/render-observe.mjs";
 import { expectedBounds, expectedMatrix } from "../tools/checks/paint-geometry.mjs";
 import { measureParts, paperOverPaper, partErrors, partScale } from "../tools/checks/paint-pixels.mjs";
 import { procGeometry } from "../src/render/geometry.mjs";
-import { sampleFrame } from "../src/paintings/p04.mjs";
+import { requiredLayers, sampleFrame } from "../src/paintings/p04.mjs";
 
 test("the same third seed reaches every pixel check and its failure survives aggregation", async () => {
   const seeds = [1, 42, 123456];
@@ -23,6 +23,23 @@ test("the same third seed reaches every pixel check and its failure survives agg
   }
   // Palette and blank share one browser visit.
   assert.equal(requested.filter(seed => seed === seeds[2]).length, 4);
+});
+
+test("04 permanent subjects stay opaque enough and anchored inside the painting", () => {
+  // Replay random seeds from previous verification runs.
+  for (const seed of [1, 42, 1373175587, 2499774865, 3477531967, 2627316234]) {
+    for (const t of [0, ...renderTimes(seed), 360]) {
+      const layers = new Map(sampleFrame(seed, t).layers.map(layer => [layer.id, layer.element]));
+      for (const id of requiredLayers) {
+        const element = layers.get(id);
+        const label = `seed ${seed}, t ${t}, ${id}`;
+        assert.ok(element, label);
+        assert.ok(element.alpha >= 0.5, `${label}, alpha ${element.alpha}`);
+        assert.ok(element.x >= 0 && element.x <= 1, `${label}, x ${element.x}`);
+        assert.ok(element.y >= 0 && element.y <= 2.4, `${label}, y ${element.y}`);
+      }
+    }
+  }
 });
 
 test("scheduled render checks include flight, boat, walking and gusts", () => {

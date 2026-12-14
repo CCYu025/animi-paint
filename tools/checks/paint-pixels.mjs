@@ -1,4 +1,5 @@
 import { alphaBounds } from "./paint-geometry.mjs";
+import { requiredLayers } from "../../src/paintings/p04.mjs";
 
 export const partLimits = { size: 0.25, sizePx: 0.5, centerPx: 2, centerRatio: 0.05, markerPx: 2 };
 export const layerLimits = { outside: 0.01, visibleAlpha: 0.01, paperLuma: 0.02 };
@@ -261,13 +262,14 @@ export function measureLayers(api, ctx, t, core, targets, paperRGB) {
       Object.assign(result, change);
     }
     results.push(result);
-    if (change.total) continue;
+    // Even a nearly transparent required subject can change a few RGB bytes.
+    if (change.total && !requiredLayers.includes(layer.id)) continue;
     if (!(opacity > layerLimits.visibleAlpha)) {
       result.exemption = "frameState opacity";
       result.opacity = opacity;
     } else if (bounds && !intersect(bounds, whole)) {
       result.exemption = "outside core";
-    } else if (nearby) {
+    } else if (!change.total && nearby) {
       if (layer.draw === "cloud") {
         const footprint = intersect(integerBounds(bounds, 0, 0), whole);
         if (footprint && paperOverPaper(layer, read(ctx, footprint).data, paperRGB)) {

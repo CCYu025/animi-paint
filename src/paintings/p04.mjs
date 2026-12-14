@@ -54,6 +54,14 @@ const pineOrigin = freezeData([0.155, 1.955]);
 const tips = pineRig.parts.filter(({ id }) => !pineRig.parts.some(({ parent }) => parent === id));
 const rigs = [gooseRig, boatmanRig, personRig, pineRig];
 
+// Permanent subjects must contribute even when every sampled frame claims an exemption.
+export const requiredLayers = Object.freeze([
+  "cliff", "boat",
+  ...personRig.parts.map(part => `literatus/${part.id}`),
+  ...pineRig.parts.map(part => `pine/${part.id}`),
+  ...boatmanRig.parts.map(part => `boat/${part.id}`),
+]);
+
 export const drawCodes = Object.freeze([...new Set([
   ...scenery.map(({ draw }) => draw),
   "cloud", "ripple", "wake", "boat",
