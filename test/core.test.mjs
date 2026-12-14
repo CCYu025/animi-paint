@@ -27,16 +27,24 @@ test("a frozen clock can advance without following the source", () => {
   assert.equal(clock.now(), 170);
 });
 
-test("rng repeats the sequence for the same seed and changes it for a different seed", () => {
-  const sequence = (seed) => {
-    const rng = createRng(seed);
-    return Array.from({ length: 10 }, () => rng.next());
-  };
+function sequence(seed) {
+  const rng = createRng(seed);
+  return Array.from({ length: 10 }, () => rng.next());
+}
 
+test("rng repeats the sequence for the same seed and changes it for a different seed", () => {
   const values = sequence(123);
   assert.deepEqual(values, sequence(123));
   assert.notDeepEqual(values, sequence(124));
   assert.ok(values.every((value) => value >= 0 && value < 1));
+});
+
+test("rng accepts seed zero and distinguishes it from seed one", () => {
+  const values = sequence(0);
+  assert.deepEqual(values, sequence(0));
+  assert.notDeepEqual(values, sequence(1));
+  assert.ok(values.every((value) => value >= 0 && value < 1));
+  assert.ok(new Set(values).size > 1);
 });
 
 test("range and pick use the seeded sequence", () => {
@@ -61,6 +69,23 @@ test("scene sorts layers by z and preserves insertion order for ties", () => {
   }
 
   assert.deepEqual(scene.layers, [back, middle, alsoMiddle, front]);
+});
+
+test("scene treats missing z as zero and keeps equal layers in insertion order", () => {
+  const scene = createScene();
+  const layers = [
+    { id: "front", z: 1 },
+    { id: "first" },
+    { id: "explicit", z: 0 },
+    { id: "last" },
+    { id: "back", z: -1 },
+  ];
+  for (const layer of layers) {
+    scene.addLayer(layer);
+  }
+  assert.deepEqual(scene.layers.map((layer) => layer.id), [
+    "back", "first", "explicit", "last", "front",
+  ]);
 });
 
 test("scene updates active entities with the supplied time step", () => {

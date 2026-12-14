@@ -7,20 +7,22 @@ import { startServer } from "./serve.mjs";
 const root = new URL("../", import.meta.url);
 const localHosts = new Set(["127.0.0.1", "localhost"]);
 
+function failureSummary(action, error) {
+  const code = error.code ?? error.name;
+  return /^[A-Za-z0-9_]+$/.test(code) ? `${action} failed (${code})` : `${action} failed`;
+}
+
 function verifyUnit() {
   const result = spawnSync(process.execPath, ["--test"], { cwd: root, stdio: "inherit" });
   return {
     id: "V-UNIT",
     pass: result.status === 0,
-    value: result.error?.message ?? result.signal ?? result.status,
+    value: result.error ? failureSummary("Starting unit tests", result.error) : result.signal ?? result.status,
     threshold: 0,
   };
 }
 
-async function countExternalRequests() {
-  const require = createRequire(import.meta.url);
-  const { chromium } = require("playwright");
-  const server = await startServer(0);
+async function countExternalRequests(chromium, server) {
   let browser;
 
   try {
@@ -59,11 +61,16 @@ async function countExternalRequests() {
 }
 
 async function verifyNetwork() {
+  let action = "Loading Playwright";
   try {
-    const value = await countExternalRequests();
+    const { chromium } = createRequire(import.meta.url)("playwright");
+    action = "Starting local server";
+    const server = await startServer(0);
+    action = "Checking network requests in Chromium";
+    const value = await countExternalRequests(chromium, server);
     return { id: "V-NET", pass: value === 0, value, threshold: 0 };
   } catch (error) {
-    return { id: "V-NET", pass: false, value: error.message, threshold: 0 };
+    return { id: "V-NET", pass: false, value: failureSummary(action, error), threshold: 0 };
   }
 }
 

@@ -6,7 +6,7 @@
 
 - 專案：會動的中國古畫，共 6 幅（5 幅直式掛軸加 1 幅橫卷）。網頁呈現、2D，人物用皮影式關節動畫，自然動態（雲、水、樹、鳥）共用同一個風場。規格見 [spec.md](spec.md)（v0.4）。
 - GitHub：`CCYu025/animi-paint`，預設分支 `main`。
-- 進度：**M0 尚未開工**。`main` 目前只有規格、M0 簡報、工作流程規則、Codex skill 和預覽伺服器（`tools/preview-serve.mjs`），還沒有 `package.json`、`src/` 和 `npm run verify`。
+- 進度：**M0 完成**（本 PR）。有專案骨架、`tools/serve.mjs`、clock／rng／scene 核心、6 個空白畫框和切換選單、`npm run verify`（V-UNIT、V-NET），以及 GitHub Actions CI。下一期是 M1：南宋邊角式（04）。
 - 畫風研究（`assets/study/` 的研究圖、城河橫卷、皮影預覽頁）原本在 `style-study` 分支，**這個分支不在 GitHub 上**，可能只在原本那台電腦的本機。要在別台電腦用到的話，先從那台推上去。
 
 ## 已完成的里程碑與 PR
@@ -19,7 +19,9 @@
 | #4 | 規格 v0.4：重選 5 幅畫風，其餘列為候補；M1 改先做南宋邊角式（04） |
 | #5 | 修正預覽伺服器 `.mjs`、`.css` 的 MIME 類型 |
 
-里程碑：尚無。
+| #7 | **M0 打底**：Codex 實作；L1 兩輪通過；L2 有條件通過，已修正測試缺口和 CI 小項 |
+
+里程碑：M0 完成（2026-12-14）。
 
 ## 環境（2026-12-14 設定）
 
@@ -29,9 +31,11 @@
 
 ## 下一步
 
-1. 把 [M0 簡報](briefs/m0.md) 派給 Codex（先建 worktree，用 `.claude/skills/codex/preamble.md` 加上簡報）。
-2. L1（Haiku）→ 沒過就修 → L2（Sonnet）→ 開 PR → CI 綠燈 → 合併 → 更新本文件。
-3. 把 `style-study` 分支推上 GitHub（要在原本那台電腦做）。
+1. 寫 M1 簡報（南宋邊角式 04：引擎主體、風場、雲、流水、樹木擺動、皮影骨架、第一幅素材）。開工前，畫風研究圖（`style-study` 分支）最好先推上 GitHub。
+2. 主 session 提出三個原創題名，讓使用者挑選（spec §9）。
+3. M1 要一併處理的 M0 遺留：
+   - V-NET 目前只觀察載入後約 2 秒，加上切換 6 幅畫。M1 有計時邏輯後，要延長觀察時間或加上靜態掃描（L2 用延遲 3 秒的 `sendBeacon` 繞過了檢查）。
+   - CI 用的 actions 以版本標籤固定，沒有固定到 SHA，目前先接受。
 
 ## 角色
 
@@ -62,5 +66,5 @@
 1. 讀本文件和 spec.md。
 2. 執行 `git worktree list`，看有哪些進行中的分支。
 3. 確認 Codex 可用：`codex login status`、`bash .claude/skills/codex/check-plan.sh`。
-4. 在 worktree 裡跑 `npm run verify`（M0 完成後才有）。
+4. 在 worktree 裡跑 `npm run verify`。
 5. 向使用者用三句話重述現況，再繼續。
