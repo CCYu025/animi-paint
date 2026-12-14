@@ -255,4 +255,4 @@ painting.addEventListener('load', () => {
 painting.addEventListener('error', () => {
   document.querySelector('#image-error').hidden = false;
 });
-painting.src = '../assets/study/06-yuan-light-crimson.png';
+painting.src = '../study/06-yuan-light-crimson.png';
