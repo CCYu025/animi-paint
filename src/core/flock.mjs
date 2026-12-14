@@ -126,7 +126,7 @@ export function createFlock({ seed, event, wind }) {
       const z = 30 + i / 10;
       const alpha = bird.alpha * smoothstep(elapsed / 1.5) * smoothstep((t1 - t) / 2);
       const parts = frameParts(gooseRig, worldTransforms(gooseRig, angles, [x, y], bird.scale), z, bird.scale, alpha);
-      return { id: bird.id, flockId: id, x, y, alpha, z, angleDeg: degrees(angle),
+      return { id: bird.id, flockId: id, x, y, alpha, z, angleDeg: degrees(angle), frequency: bird.frequency,
         innerWingDeg: degrees(angles.nearInner), outerWingDeg: degrees(angles.nearOuter), parts };
     });
   }

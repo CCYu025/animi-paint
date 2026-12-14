@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { join, posix, sep } from "node:path";
+import { join, sep } from "node:path";
+import { assetError } from "../../src/render/assets.mjs";
 import { listFiles } from "./files.mjs";
 
 function validDate(value) {
@@ -8,39 +10,65 @@ function validDate(value) {
   return Number.isFinite(+date) && date.toISOString().startsWith(value);
 }
 
-export async function verifyAssets(root) {
-  const dir = join(root, "assets");
+function pngSize(file) {
+  if (file.length < 33 || file.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" ||
+      file.readUInt32BE(8) !== 13 || file.toString("ascii", 12, 16) !== "IHDR") return [];
+  return [file.readUInt32BE(16), file.readUInt32BE(20)];
+}
+
+export async function inspectAssets(dir) {
   const errors = [];
-  let samples = 0;
-  let recorded = 0;
+  const paths = new Set();
+  const registered = new Set();
+  const bindings = new Set();
   try {
-    const files = (await listFiles(dir)).filter((file) => file !== "manifest.json");
-    const paths = new Set(files.map((file) => file.split(sep).join("/")));
-    samples = paths.size;
+    for (const file of await listFiles(dir)) {
+      if (file !== "manifest.json") paths.add(file.split(sep).join("/"));
+    }
     const manifest = JSON.parse(await readFile(join(dir, "manifest.json"), "utf8"));
     if (!Array.isArray(manifest?.assets)) throw new TypeError("assets must be an array");
-    const registered = new Set();
     for (const [index, entry] of manifest.assets.entries()) {
-      const { path, source, reviewer, date } = entry ?? {};
-      const relative = typeof path === "string" ? path.replace(/^assets\//, "") : "";
-      if (!relative || relative !== posix.normalize(relative) ||
-          typeof source !== "string" || !source.trim() ||
-          typeof reviewer !== "string" || !reviewer.trim() || !validDate(date)) {
-        errors.push({ element: "assets/manifest.json", index, reason: "invalid asset entry" });
-      } else if (!paths.has(relative) || registered.has(relative)) {
-        errors.push({ element: path, index, reason: registered.has(relative) ? "duplicate" : "missing file" });
-      } else {
-        registered.add(relative);
+      const { path, source, reviewer, date, role, pixels, sha256 } = entry ?? {};
+      const reason = assetError(entry) ??
+        (typeof source !== "string" || !source.trim() || typeof reviewer !== "string" || !reviewer.trim() ||
+          !validDate(date) || typeof role !== "string" || !role.trim() ? "invalid provenance" : undefined);
+      if (reason) {
+        errors.push({ element: path ?? "manifest.json", index, reason });
+        continue;
+      }
+      if (!paths.has(path) || registered.has(path)) {
+        errors.push({ element: path, index, reason: registered.has(path) ? "duplicate file" : "missing file" });
+        continue;
+      }
+      registered.add(path);
+      const binding = JSON.stringify([entry.painting, entry.layer]);
+      if (bindings.has(binding)) errors.push({ element: path, index, reason: "duplicate binding" });
+      bindings.add(binding);
+      const file = await readFile(join(dir, path));
+      const size = pngSize(file);
+      if (pixels.some((extent, i) => extent !== size[i])) {
+        errors.push({ element: path, index, reason: "PNG dimensions", expected: pixels, actual: size });
+      }
+      if (sha256 !== createHash("sha256").update(file).digest("hex")) {
+        errors.push({ element: path, index, reason: "sha256 mismatch" });
       }
     }
-    recorded = registered.size;
     for (const file of paths) {
-      if (!registered.has(file)) errors.push({ element: `assets/${file}`, reason: "not in manifest" });
+      if (!registered.has(file)) errors.push({ element: file, reason: "not in manifest" });
     }
   } catch (error) {
-    errors.push({ element: "assets/manifest.json", reason: error.code ?? error.message });
+    errors.push({ element: "manifest.json", reason: error.code ?? error.message });
   }
-  const value = samples ? recorded / samples : (errors.length ? 0 : 1);
-  return { id: "V-ASSET", pass: errors.length === 0 && value === 1, value, threshold: 1,
-    detail: { samples, recorded, errors } };
+  return { samples: paths.size, recorded: registered.size, errors };
+}
+
+export async function verifyAssets(root) {
+  const production = await inspectAssets(join(root, "assets"));
+  const fixtures = await inspectAssets(join(root, "test", "fixtures"));
+  const samples = production.samples + fixtures.samples;
+  const recorded = production.recorded + fixtures.recorded;
+  const errors = production.errors.length + fixtures.errors.length;
+  const value = samples ? recorded / samples : (errors ? 0 : 1);
+  return { id: "V-ASSET", pass: errors === 0 && value === 1 && fixtures.samples >= 3, value, threshold: 1,
+    detail: { samples, recorded, production, fixtures } };
 }

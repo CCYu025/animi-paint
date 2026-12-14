@@ -2,11 +2,11 @@ import { withBrowser, performanceChecks } from "./browser.mjs";
 import { determinism, paletteAndBlank } from "./pixels.mjs";
 import { flicker } from "./flicker.mjs";
 import { verifyBrowserNetwork } from "./net-browser.mjs";
-import { verifyRender, renderLimits } from "./render.mjs";
+import { verifyRender, renderThresholds } from "./render.mjs";
 import { combineSeeds } from "./seeds.mjs";
 
 const tasks = [
-  [verifyRender, { "V-RENDER": renderLimits }],
+  [verifyRender, renderThresholds],
   [determinism, { "V-DET": 0 }],
   [(visit, seed) => performanceChecks(visit, true, seed), { "V-FPS": 55, "V-FRAME": 12 }, 2],
   [paletteAndBlank, { "V-PALETTE": 0.005, "V-BLANK": 0.3 }],

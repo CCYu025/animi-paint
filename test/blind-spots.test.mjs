@@ -68,6 +68,18 @@ test("wind rates are independent and a reversed or over-rotated sash fails", () 
   }
 });
 
+test("a single reversed ripple fails even when the aggregate stays above 95%", () => {
+  const scan = shortScan();
+  const id = scan.frames.find(frame => frame.t === 0).ripples[0].trackId;
+  for (const frame of scan.frames) {
+    for (const ripple of frame.ripples.filter(({ trackId }) => trackId === id)) ripple.x = 1 - ripple.x;
+  }
+  const [wind] = verifyWindAndSway(scan);
+  assert.equal(wind.pass, false);
+  assert.ok(wind.detail.groups.ripples.rate > 0.95);
+  assert.equal(wind.detail.tracks.ripples[id].rate, 0);
+});
+
 test("angle estimates accept glides and reject slow, fast and completely stationary wings", () => {
   for (const hz of [0, 0.5, 0.6, 0.95, 1.2, 1.3, 2, 10.7, 10.8, 10.9]) {
     const frames = Array.from({ length: 2401 }, (_, index) => {

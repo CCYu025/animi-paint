@@ -60,16 +60,18 @@ export const drawCodes = Object.freeze([...new Set([
   ...rigs.flatMap(({ parts }) => parts.map(({ draw }) => draw)),
 ])]);
 
-// The renderer supplies the procedural callbacks. Image entries use the same draw codes.
-export function createDrawRegistry(drawings) {
-  return Object.fromEntries(drawCodes.map((code) => {
+// An exact image binding overrides a shared image binding and the proc for that draw code.
+export function createDrawRegistry(drawings, images = new Map()) {
+  const procedures = Object.fromEntries(drawCodes.map((code) => {
     const entry = drawings[code];
     if (typeof entry === "function") return [code, { kind: "proc", fn: entry }];
     if (entry?.kind === "proc" && typeof entry.fn === "function") return [code, entry];
-    if (entry?.kind === "image" && typeof entry.src === "string" &&
-        Array.isArray(entry.anchor) && Number.isFinite(entry.scale)) return [code, entry];
     throw new TypeError(`Missing or invalid drawing for ${code}`);
   }));
+  const resolve = images.size
+    ? ({ id, draw }) => images.get(id) ?? images.get(draw) ?? procedures[draw]
+    : ({ draw }) => procedures[draw];
+  return { procedures, resolve };
 }
 
 function activities(rng, t0, index) {

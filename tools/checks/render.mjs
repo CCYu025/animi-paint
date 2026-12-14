@@ -1,6 +1,13 @@
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { sampleFrame, scheduleCycle } from "../../src/paintings/p04.mjs";
+import { layerLimits, partLimits } from "./paint-pixels.mjs";
+import { renderLimits } from "./render-observe.mjs";
 
-export const renderLimits = { position: 0.002, angleDeg: 0.5, scale: 0.02, pixelCenter: 0.01 };
+export const renderThresholds = { "V-RENDER": renderLimits, "V-PART": partLimits, "V-LAYER": layerLimits };
+
+const production = new URL("../../assets/", import.meta.url);
+const fixtures = new URL("../../test/fixtures/", import.meta.url);
 
 export function renderTimes(seed) {
   const { events } = scheduleCycle(seed, 0);
@@ -14,213 +21,129 @@ export function renderTimes(seed) {
   return times;
 }
 
-// Full scene, one seek. Only the verification page observes path commands and
-// reads pixels immediately before and after a layer's save/restore pair.
-export function observeFrame({ t, targets }) {
-  const api = window.__animi;
-  const ctx = document.querySelector("#frame").getContext("2d");
-  const { core } = api.probe();
-  const { x, y, width, height } = core;
-  const read = () => ctx.getImageData(x, y, width, height).data;
-  const observations = [];
-  let depth = 0;
-  let current;
-  let before;
+async function manifest(dir) {
+  return JSON.parse(await readFile(new URL("manifest.json", dir), "utf8"));
+}
 
-  function changedBounds(after) {
-    let left = width, right = -1, top = height, bottom = -1;
-    for (let i = 0; i < after.length; i += 4) {
-      if (before[i] === after[i] && before[i+1] === after[i+1] && before[i+2] === after[i+2]) continue;
-      const col = (i / 4) % width;
-      const row = Math.floor(i / 4 / width);
-      left = Math.min(left, col);
-      right = Math.max(right, col);
-      top = Math.min(top, row);
-      bottom = Math.max(bottom, row);
+function serveFixtures(data, failedPath, status = 404) {
+  return async page => {
+    await page.route("**/assets/manifest.json", route => route.fulfill({ json: data }));
+    for (const { path } of data.assets) {
+      await page.route("**/assets/" + path, route => {
+        if (path === failedPath) return route.fulfill({ status, contentType: "image/png", body: "invalid PNG" });
+        return route.fulfill({ path: fileURLToPath(new URL(path, fixtures)), contentType: "image/png" });
+      });
     }
-    if (right < 0) return null;
-    return {
-      x: (left + right + 1) / (2 * width),
-      y: (top + bottom + 1) / (2 * width),
-      widthPx: right - left + 1,
-    };
-  }
-
-  const methods = ["save", "restore", "moveTo", "lineTo", "quadraticCurveTo",
-    "fill", "stroke", "fillRect", "strokeRect", "drawImage"];
-  for (const name of methods) {
-    const original = ctx[name];
-    ctx[name] = function (...args) {
-      if (name === "save") {
-        depth++;
-        if (depth === 2) {
-          const target = targets[observations.length];
-          current = { draws: 0, points: target?.path ? [] : null };
-          before = target?.pixels ? read() : null;
-          observations.push(current);
-        }
-      } else if (name === "restore") {
-        if (depth === 2) {
-          if (before) current.center = changedBounds(read());
-          current = null;
-        }
-        depth--;
-      } else if (current) {
-        if (name === "moveTo" || name === "lineTo" || name === "quadraticCurveTo") {
-          if (current.points) {
-            const matrix = ctx.getTransform();
-            for (let i = 0; i < args.length; i += 2) {
-              const point = matrix.transformPoint({ x: args[i], y: args[i+1] });
-              current.points.push([(point.x - x) / width, (point.y - y) / width]);
-            }
-          }
-        } else {
-          current.draws++;
-          if (name === "stroke") current.strokeWidth ??= ctx.lineWidth;
-          if (depth === 2 && !current.matrix) {
-            const { a, b, c, d, e, f } = ctx.getTransform();
-            current.matrix = { a, b, c, d, e, f };
-          }
-        }
-      }
-      return original.apply(this, args);
-    };
-  }
-  try {
-    api.seek(t);
-    return { core, log: api.drawLog(), observations };
-  } finally {
-    for (const name of methods) delete ctx[name];
-  }
-}
-
-function pathPoints(element) {
-  if (element.fadeY !== undefined) {
-    const { points, fadeY } = element;
-    return [...points, [points.at(-1)[0], fadeY], [points[0][0], fadeY]];
-  }
-  if (element.points) return element.points;
-  if (!element.left) return null;
-  const points = [];
-  for (const arm of [element.left, element.right]) {
-    for (let i = 1; i < arm.length; i++) {
-      points.push([arm[i-1].x, arm[i-1].y], [arm[i].x, arm[i].y]);
-    }
-  }
-  return points;
-}
-
-function pixelTarget({ draw, element }) {
-  const { x, y } = element;
-  if (draw === "boat") return { x, y: y - element.hullHeight / 2 };
-  if (draw === "robe") return { x, y };
-  if (draw === "goose-body" && x > 0.02 && x < 0.98) return { x, y };
-  if (draw === "ripple" && element.alpha >= 0.05 && x + element.width / 2 < 1 && y < 2.37) return { x, y };
-}
-
-function transformError(matrix, core, element, worldPath) {
-  const { a, b, c, d, e, f } = matrix;
-  const x = worldPath ? 0 : element.x;
-  const y = worldPath ? 0 : element.y;
-  const width = worldPath ? 1 : element.hullWidth ?? element.width;
-  const height = worldPath ? 1 : element.hullHeight ?? element.height;
-  const angle = (element.worldDeg ?? element.angleDeg ?? 0) * Math.PI / 180;
-  const diff = value => Math.abs(Math.atan2(Math.sin(value), Math.cos(value))) * 180 / Math.PI;
-  return {
-    position: Math.hypot((e - core.x) / core.width - x, (f - core.y) / core.width - y),
-    angleDeg: Math.max(diff(Math.atan2(b, a) - angle), diff(Math.atan2(-c, d) - angle)),
-    scale: Math.max(Math.abs(Math.hypot(a,b) / core.width / width - 1),
-      Math.abs(Math.hypot(c,d) / core.width / height - 1)),
   };
 }
 
-export function compareFrame(frame, { core, log, observations }) {
-  const layers = [...frame.layers].sort((a,b) => a.z - b.z);
-  const failures = [];
-  const seen = new Set();
-  let pixels = 0;
-  for (let i = 0; i < Math.max(layers.length, log.length, observations.length); i++) {
-    const layer = layers[i];
-    const row = log[i];
-    const actual = observations[i];
-    const fail = (reason, value) => failures.push({ t: frame.t, element: layer?.id ?? row?.id ?? i, reason, value });
-    if (!layer || !row || row.id !== layer.id || row.draw !== layer.draw || seen.has(row.id)) {
-      fail("layer order or count", row?.id ?? "missing");
-      continue;
-    }
-    seen.add(row.id);
-    if (!actual?.draws) {
-      fail("no canvas draw");
-      continue;
-    }
-    const element = layer.element;
-    const points = pathPoints(element);
-    for (const matrix of actual.matrix ? [row, actual.matrix] : [row]) {
-      const errors = transformError(matrix, core, element, Boolean(points));
-      for (const [key, error] of Object.entries(errors)) {
-        if (!(error <= renderLimits[key])) fail(key, error);
-      }
-    }
-    if (points) {
-      // Cliff texture adds more strokes after its outline.
-      const drawn = actual.points ?? [];
-      if (drawn.length < points.length || (layer.draw !== "cliff" && drawn.length !== points.length)) {
-        fail("path length", drawn.length);
+function summarize(rows, entries, times, fixtureMode) {
+  const render = { samples: 0, failures: [] };
+  const part = { samples: 0, enlarged: 0, markers: 0, elapsedMs: 0, failures: [], exemptions: [] };
+  const layer = { samples: 0, elapsedMs: 0, failures: [], exemptions: [], contributing: 0 };
+  const coverage = new Map();
+  const paths = new Set();
+  for (const [i, row] of rows.entries()) {
+    const t = times[i];
+    render.samples += row.render.samples;
+    render.failures.push(...row.render.failures);
+    part.samples += row.part.samples;
+    part.enlarged += row.part.enlarged;
+    part.markers += row.part.markers;
+    part.elapsedMs += row.partMs;
+    part.failures.push(...row.part.failures.map(failure => ({ t, ...failure })));
+    part.exemptions.push(...row.part.exemptions.map(exemption => ({ t, ...exemption })));
+    for (const [, path] of row.bindings) paths.add(path);
+    layer.samples += row.layer.length;
+    layer.elapsedMs += row.layerMs;
+    for (const result of row.layer) {
+      const { element, total, outside, exemption } = result;
+      const status = coverage.get(element) ?? { element };
+      if (total) {
+        status.contributed = true;
+        if (outside / total > layerLimits.outside) {
+          layer.failures.push({ t, element, reason: "difference outside expected bounds", outside, total });
+        }
+      } else if (exemption) {
+        layer.exemptions.push({ t, ...result });
       } else {
-        const distance = Math.max(...points.map(([x,y], j) => Math.hypot(drawn[j][0] - x, drawn[j][1] - y)));
-        if (!(distance <= renderLimits.position)) fail("path position", distance);
-        const span = list => {
-          const xs = list.map(point => point[0]);
-          const ys = list.map(point => point[1]);
-          return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
-        };
-        const sizes = span(drawn.slice(0, points.length));
-        for (const [axis, expected] of span(points).entries()) {
-          if (expected > 1e-6 && Math.abs(sizes[axis] / expected - 1) > renderLimits.scale) fail("path scale", sizes);
-        }
+        status.requiredAt ??= t;
       }
-      if (!(Math.abs(actual.strokeWidth / element.strokeWidth - 1) <= renderLimits.scale)) {
-        fail("stroke width", actual.strokeWidth);
-      }
-    }
-    const target = pixelTarget(layer);
-    if (target) {
-      pixels++;
-      const center = actual.center;
-      if (!center || !(Math.hypot(center.x - target.x, center.y - target.y) <= renderLimits.pixelCenter)) {
-        fail("pixel bounds", center);
-      } else if (layer.draw === "boat") {
-        // The tapered ends can lose one antialiased pixel each. The matrix
-        // check above still enforces the unrounded two-percent scale limit.
-        const expected = element.hullWidth * Math.cos(element.angleDeg * Math.PI / 180) * core.width;
-        if (!(Math.abs(center.widthPx - expected) <= 2 + expected * renderLimits.scale)) {
-          fail("hull pixel width", center.widthPx);
-        }
-      }
+      coverage.set(element, status);
     }
   }
-  return { failures, pixels };
+  for (const status of coverage.values()) {
+    if (status.contributed) layer.contributing++;
+    else if (status.requiredAt !== undefined) {
+      layer.failures.push({ t: status.requiredAt, element: status.element, reason: "no visible contribution in any sample" });
+    }
+  }
+  for (const { path } of entries) {
+    if (!paths.has(path)) part.failures.push({ element: path, reason: "asset never bound in sampled frames" });
+  }
+  if (fixtureMode && !part.markers) part.failures.push({ reason: "no fixture markers sampled" });
+  part.images = [...paths];
+  layer.uniqueLayers = coverage.size;
+  return { render, part, layer, times };
+}
+
+async function scan(visit, seed, times, data, fixtureMode) {
+  const entries = data.assets.filter(({ painting }) => painting === "04");
+  const rows = await visit("&seed=" + seed + "&frozen=1&trace=1", async page => {
+    await page.evaluate(async ({ entries, fixtureMode }) => {
+      const { prepare } = await import("/tools/checks/paint-page.mjs");
+      window.inspectPainting = await prepare(entries, fixtureMode);
+    }, { entries, fixtureMode });
+    const results = [];
+    for (const t of times) {
+      const { layers } = sampleFrame(seed, t);
+      results.push(await page.evaluate(input => window.inspectPainting(input), { t, layers }));
+    }
+    return results;
+  }, fixtureMode ? serveFixtures(data) : undefined);
+  return summarize(rows, entries, times, fixtureMode);
+}
+
+async function verifyLoadErrors(visit, seed, data) {
+  const path = data.assets[0].path;
+  const failures = [];
+  for (const status of [404, 200]) {
+    const result = await visit("&seed=" + seed + "&frozen=1", page => page.evaluate(async () => {
+      const alert = document.querySelector("#asset-error");
+      try {
+        await window.__animi.ready;
+        return { rejected: false };
+      } catch (error) {
+        return { rejected: true, error: error.message, alert: alert.textContent,
+          visible: !alert.hidden && alert.getBoundingClientRect().height > 0,
+          rendered: window.__animi.probe().frameCount ?? 0 };
+      }
+    }), serveFixtures(data, path, status), { waitForReady: false });
+    if (!result.rejected || !result.visible || result.rendered !== 0 ||
+        !result.alert.includes(path) || !result.error.includes(path)) {
+      failures.push({ element: path, reason: "ready or error UI on failed image load", status, result });
+    }
+  }
+  return failures;
 }
 
 export async function verifyRender(visit, seed) {
   const times = renderTimes(seed);
-  const failures = [];
-  let pixels = 0;
-  let samples = 0;
-  await visit("&seed=" + seed + "&frozen=1", async page => {
-    for (const t of times) {
-      const frame = sampleFrame(seed, t);
-      const targets = frame.layers.map(layer => ({
-        path: Boolean(pathPoints(layer.element)), pixels: Boolean(pixelTarget(layer)),
-      }));
-      const observed = await page.evaluate(observeFrame, { t, targets });
-      const result = compareFrame(frame, observed);
-      samples += observed.log.length;
-      pixels += result.pixels;
-      failures.push(...result.failures);
-    }
+  const regular = await scan(visit, seed, times, await manifest(production), false);
+  let regression;
+  if (seed === 1) {
+    const data = await manifest(fixtures);
+    regression = await scan(visit, seed, [times[5], times[7]], data, true);
+    regression.render.loadErrorCases = 2;
+    regression.render.failures.push(...await verifyLoadErrors(visit, seed, data));
+  }
+  return Object.entries(renderThresholds).map(([id, threshold], index) => {
+    const key = ["render", "part", "layer"][index];
+    const normal = regular[key];
+    const fixture = regression?.[key];
+    const value = normal.failures.length + (fixture?.failures.length ?? 0);
+    const samples = normal.samples + (fixture?.samples ?? 0);
+    return { id, threshold, value, pass: value === 0 && normal.samples > 0 && (!fixture || fixture.samples > 0),
+      detail: { seed, samples, production: { ...normal, times }, fixture: fixture && { ...fixture, times: regression.times } } };
   });
-  return [{ id: "V-RENDER", value: failures.length, threshold: renderLimits,
-    pass: samples > 0 && pixels > 0 && failures.length === 0,
-    detail: { seed, samples, times, pixels, failures } }];
 }

@@ -1,11 +1,16 @@
-function verifyDrift(before, now, elements, previous, stats) {
+function verifyDrift(before, now, elements, previous, stats, tracks, tiles) {
   const positions = new Map(previous.map(({ id, x }) => [id, x]));
-  for (const { id, x } of elements) {
+  for (const { id, x, layer, trackId } of elements) {
+    const key = layer ?? trackId ?? id;
+    tracks[key] ??= { samples: 0, matches: 0 };
     if (!positions.has(id)) continue;
+    tiles[id] ??= { samples: 0, matches: 0 };
     const speed = (x - positions.get(id)) / (now.t - before.t);
-    stats.samples++;
-    if (Math.sign(speed) === now.wind.dir) stats.matches++;
-    else stats.firstMismatch ??= { t: now.t, element: id, speed };
+    for (const counter of [stats, tracks[key], tiles[id]]) {
+      counter.samples++;
+      if (Math.sign(speed) === now.wind.dir) counter.matches++;
+      else counter.firstMismatch ??= { t: now.t, element: id, speed };
+    }
   }
 }
 
@@ -29,6 +34,8 @@ export function verifyWindAndSway({ seed, frames, cycles }) {
     ripples: { samples: 0, matches: 0 },
     tips: { samples: 0, matches: 0 },
   };
+  const tracks = { clouds: {}, ripples: {} };
+  const tiles = { clouds: {}, ripples: {} };
   const sway = {
     breeze: { limit: 4, samples: 0, max: 0 },
     gust: { limit: 10, samples: 0, max: 0 },
@@ -41,9 +48,9 @@ export function verifyWindAndSway({ seed, frames, cycles }) {
     const frame = frames[i];
     const before = frames[i - 1];
     if (before?.t >= start) {
-      verifyDrift(before, frame, frame.clouds, before.clouds, groups.clouds);
+      verifyDrift(before, frame, frame.clouds, before.clouds, groups.clouds, tracks.clouds, tiles.clouds);
       verifyDrift(before, frame, frame.ripples.filter(({ driver }) => driver === "wind"),
-        before.ripples.filter(({ driver }) => driver === "wind"), groups.ripples);
+        before.ripples.filter(({ driver }) => driver === "wind"), groups.ripples, tracks.ripples, tiles.ripples);
     }
 
     for (const tip of frame.branchTips) {
@@ -77,8 +84,9 @@ export function verifyWindAndSway({ seed, frames, cycles }) {
 
   const windGroups = Object.entries(groups);
   const samples = windGroups.reduce((sum, [, group]) => sum + group.samples, 0);
-  for (const [, group] of windGroups) group.rate = group.samples ? group.matches / group.samples : 0;
-  const rate = Math.min(...windGroups.map(([, group]) => group.rate));
+  const driftEntries = [...Object.values(tracks), ...Object.values(tiles)].flatMap(group => Object.entries(group));
+  for (const [, stats] of [...windGroups, ...driftEntries]) stats.rate = stats.samples ? stats.matches / stats.samples : 0;
+  const rate = Math.min(...[...windGroups, ...driftEntries].map(([, stats]) => stats.rate));
   const missingWind = windGroups.filter(([, group]) => group.samples === 0).map(([element]) => ({ t: start, element }));
   const missingSway = Object.entries(sway).filter(([, group]) => group.samples === 0)
     .map(([element]) => ({ t: start, element }));
@@ -89,7 +97,9 @@ export function verifyWindAndSway({ seed, frames, cycles }) {
     {
       id: "V-WIND", pass: rate >= 0.95 && missingWind.length === 0, value: rate,
       threshold: 0.95,
-      detail: { samples, seed, groups, sashSamples: sash.wind, missing: missingWind },
+      detail: { samples, seed, groups, tracks, tiles,
+        failures: driftEntries.filter(([, stats]) => stats.rate < 0.95).map(([element, stats]) => ({ element, ...stats })),
+        sashSamples: sash.wind, missing: missingWind },
     },
     {
       id: "V-SWAY", pass: missingSway.length === 0 && !sway.breeze.firstFailure && !sway.gust.firstFailure,

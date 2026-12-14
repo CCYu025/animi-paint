@@ -1,0 +1,77 @@
+{
+  "assets": [
+    {
+      "path": "branch-left.png",
+      "kind": "bone",
+      "layer": "pine/left",
+      "anchor": [
+        48,
+        51
+      ],
+      "tip": [
+        488,
+        106
+      ],
+      "pixels": [
+        540,
+        156
+      ],
+      "source": "fixture-pngs.mjs",
+      "prompt": "Programmatic geometry and registration marks",
+      "reviewer": "test-fixture",
+      "date": "2026-12-14",
+      "painting": "04",
+      "role": "rig-part",
+      "sha256": "438fc76a831a1f2346221ca938e8a5d831c804df45affa9ff7798adab785625b"
+    },
+    {
+      "path": "branch-shared.png",
+      "kind": "bone",
+      "layer": "pine-branch",
+      "anchor": [
+        71,
+        124
+      ],
+      "tip": [
+        662,
+        69
+      ],
+      "pixels": [
+        730,
+        184
+      ],
+      "source": "fixture-pngs.mjs",
+      "prompt": "Programmatic geometry and registration marks",
+      "reviewer": "test-fixture",
+      "date": "2026-12-14",
+      "painting": "04",
+      "role": "rig-part",
+      "sha256": "6e8018eeae869480628aa21ae45dd1fe05975e6584c3dc93e290bb6c3ab99d0b"
+    },
+    {
+      "path": "ridge.png",
+      "kind": "static",
+      "layer": "far-ridge",
+      "anchor": [
+        132,
+        55
+      ],
+      "at": [
+        0.42,
+        1.48
+      ],
+      "width": 0.47,
+      "pixels": [
+        800,
+        185
+      ],
+      "source": "fixture-pngs.mjs",
+      "prompt": "Programmatic geometry and registration marks",
+      "reviewer": "test-fixture",
+      "date": "2026-12-14",
+      "painting": "04",
+      "role": "scenery",
+      "sha256": "6adcb6db5235b08bb1334c38c29dd8eb725628d28e556aa8cd368d6f0ef7f29e"
+    }
+  ]
+}

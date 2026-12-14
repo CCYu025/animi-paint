@@ -59,6 +59,10 @@
       canvas {
         display: block;
       }
+
+      [hidden] {
+        display: none;
+      }
     </style>
     <script type="module" src="./src/main.mjs"></script>
   </head>
@@ -75,6 +79,7 @@
     </header>
     <main id="gallery">
       <canvas id="frame" role="img" aria-label="空白畫框"></canvas>
+      <p id="asset-error" role="alert" hidden></p>
     </main>
   </body>
 </html>

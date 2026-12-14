@@ -1,6 +1,8 @@
 import { createDrawRegistry } from "../paintings/p04.mjs";
 import { lerp, radians, smoothstep } from "../core/math.mjs";
 import { createMist } from "./clouds.mjs";
+import { imageTransform } from "./assets.mjs";
+import { procGeometry } from "./geometry.mjs";
 
 function line(ctx, points, width) {
   ctx.beginPath();
@@ -153,8 +155,8 @@ function wake(ctx, trail) {
   }
 }
 
-export function createPainter(initial) {
-  const registry = createDrawRegistry({
+export function createPainter(initial, images = new Map()) {
+  const { procedures, resolve: drawingFor } = createDrawRegistry({
     paper: (ctx, paper, palette) => {
       ctx.fillStyle = "rgb(" + palette.paperRGB.join(",") + ")";
       ctx.fillRect(0, 0, 1, 1);
@@ -204,42 +206,64 @@ export function createPainter(initial) {
       ctx.strokeRect(0.13, 0.13, 0.74, 0.74);
       ctx.strokeRect(0.34, 0.34, 0.32, 0.32);
     },
-  });
+  }, images);
 
-  return function paint(ctx, frame, core, log = []) {
-    let count = 0;
-    ctx.save();
-    ctx.setTransform(core.width, 0, 0, core.width, core.x, core.y);
-    ctx.beginPath();
-    ctx.rect(0, 0, 1, core.height / core.width);
-    ctx.clip();
-    ctx.lineCap = ctx.lineJoin = "round";
-    ctx.fillStyle = ctx.strokeStyle = frame.palette.ink;
-    for (const { id, draw, element } of frame.layers) {
-      ctx.save();
-      ctx.globalAlpha = element.alpha;
-      // Paths already contain world coordinates. Rig parts use their pivot as local origin.
+  for (const [code, entry] of Object.entries(procedures)) entry.geometry = procGeometry[code];
+  const transparentPaper = images.has("paper");
+
+  function drawLayer(ctx, layer, palette) {
+    const { draw, element } = layer;
+    const entry = drawingFor(layer);
+    ctx.globalAlpha = element.alpha;
+    if (entry.kind === "image") {
+      const { origin, angle, scale } = imageTransform(entry.asset, element);
+      ctx.translate(...origin);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+      ctx.translate(-entry.asset.anchor[0], -entry.asset.anchor[1]);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(entry.bitmap, 0, 0);
+    } else {
+      // World paths already contain their coordinates. Other proc shapes use a local origin.
       if (!element.points && draw !== "wake") {
         ctx.translate(element.x, element.y);
         ctx.rotate(radians(element.worldDeg ?? element.angleDeg ?? 0));
         ctx.scale(element.hullWidth ?? element.width, element.hullHeight ?? element.height);
       }
-      const { a, b, c, d, e, f } = ctx.getTransform();
-      registry[draw].fn(ctx, element, frame.palette);
-      // Publish only completed draws and reuse the previous frame's records.
-      const entry = log[count] ??= {};
-      entry.id = id;
-      entry.draw = draw;
-      entry.a = a;
-      entry.b = b;
-      entry.c = c;
-      entry.d = d;
-      entry.e = e;
-      entry.f = f;
-      count++;
+      entry.fn(ctx, element, palette);
+    }
+  }
+
+  function begin(ctx, core, palette) {
+    ctx.save();
+    ctx.setTransform(core.width, 0, 0, core.width, core.x, core.y);
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.fillStyle = ctx.strokeStyle = palette.ink;
+  }
+
+  function paint(ctx, frame, core, hidden, setTraceLayer) {
+    begin(ctx, core, frame.palette);
+    ctx.beginPath();
+    ctx.rect(0, 0, 1, core.height / core.width);
+    ctx.clip();
+    if (transparentPaper || hidden?.has("paper")) ctx.clearRect(0, 0, 1, core.height / core.width);
+    for (const layer of frame.layers) {
+      if (hidden?.has(layer.id)) continue;
+      ctx.save();
+      setTraceLayer?.(layer);
+      drawLayer(ctx, layer, frame.palette);
       ctx.restore();
     }
-    log.length = count;
+    setTraceLayer?.(null);
+    ctx.restore();
+  }
+
+  paint.drawPart = (ctx, frame, core, layer) => {
+    begin(ctx, core, frame.palette);
+    drawLayer(ctx, layer, frame.palette);
     ctx.restore();
   };
+  paint.drawingFor = drawingFor;
+  return paint;
 }

@@ -29,7 +29,7 @@ export function createWater(seed, wind) {
         const alpha = track.alpha * smoothstep((x - 0.25) / 0.10) *
           (0.82 + 0.18 * Math.sin(t / 4.2 + track.offset * 13));
         ripples.push({
-          id: `${track.id}-${tile}`, x, y, driver: "wind", z: track.z + (tile % 11) / 100,
+          id: `${track.id}-${tile}`, trackId: track.id, x, y, driver: "wind", z: track.z + (tile % 11) / 100,
           alpha, width: track.width, strokeWidth: 0.0024, angleDeg: 0,
           points: [[x - length, bend(x - length)], [x, y + 0.007], [x + length, bend(x + length)]],
         });

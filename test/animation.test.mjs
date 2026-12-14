@@ -124,6 +124,21 @@ test("flock reproduces a fixed-step trajectory whether seeking or playing", () =
   assert.ok(sought.some((bird) => bird.y > leader.y));
 });
 
+test("every bird has a configured flap frequency between 0.6 and 1.2 Hz", () => {
+  for (let seed = 0; seed < 16; seed++) {
+    for (let cycle = 0; cycle < 3; cycle++) {
+      const flights = scheduleCycle(seed, cycle).events.filter(event => event.kind === "flock");
+      for (const { t0 } of flights) {
+        const { birds } = sampleFrame(seed, t0 + 1);
+        assert.ok(birds.length > 0);
+        for (const bird of birds) {
+          assert.ok(bird.frequency >= 0.6 && bird.frequency <= 1.2, `${bird.id} · ${bird.frequency} Hz`);
+        }
+      }
+    }
+  }
+});
+
 test("a tailwind advances the flock farther than a headwind over the same time", () => {
   const event = { id: "flight", t0: 23, t1: 119, direction: 1, altitude: 0.6, distance: 0.5 };
   const right = createFlock({ seed: 4, event, wind: () => ({ dir: 1, strength: 0.5 }) });
@@ -205,10 +220,14 @@ test("frame state is seekable and carries drawable layers and immutable schedule
   assert.deepEqual(z, [...z].sort((a, b) => a - b));
   assert.ok(frame.layers.every(({ draw, element }) => drawCodes.includes(draw) && element));
   const drawings = Object.fromEntries(drawCodes.map((code) => [code, () => code]));
-  drawings.seal = { kind: "image", src: "./assets/seal.png", anchor: [0, 0], scale: 1 };
-  const registry = createDrawRegistry(drawings);
-  assert.deepEqual(registry.paper, { kind: "proc", fn: drawings.paper });
-  assert.deepEqual(registry.seal, drawings.seal);
+  drawings.seal = { kind: "proc", fn: drawings.seal };
+  const exact = { kind: "image", asset: { path: "branch-left.png" } };
+  const shared = { kind: "image", asset: { path: "branch-shared.png" } };
+  const { resolve } = createDrawRegistry(drawings, new Map([["pine/left", exact], ["pine-branch", shared]]));
+  assert.deepEqual(resolve({ id: "paper", draw: "paper" }), { kind: "proc", fn: drawings.paper });
+  assert.equal(resolve({ id: "seal", draw: "seal" }), drawings.seal);
+  assert.equal(resolve({ id: "pine/left", draw: "pine-branch" }), exact);
+  assert.equal(resolve({ id: "pine/middle", draw: "pine-branch" }), shared);
 });
 
 test("the stance foot holds its ground through the other foot's step", () => {

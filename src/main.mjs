@@ -1,5 +1,7 @@
 import { renderFrame } from "./render/frame.mjs";
 import { createPainter } from "./render/painting.mjs";
+import { loadAssets } from "./render/assets.mjs";
+import { traceDraws } from "./render/trace.mjs";
 import { sampleFrame } from "./paintings/p04.mjs";
 
 const menu = document.querySelector("#painting");
@@ -9,6 +11,7 @@ const ctx = canvas.getContext("2d");
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get("seed") ?? 1);
 const frozen = params.get("frozen") === "1";
+const trace = params.get("trace") === "1" ? traceDraws(ctx) : null;
 if ([...menu.options].some(option => option.value === params.get("p"))) menu.value = params.get("p");
 
 let offset = Number(params.get("t")) || 0;
@@ -17,14 +20,16 @@ let request;
 let core;
 let state;
 let paint;
+let images;
+const errorMessage = document.querySelector("#asset-error");
 let count = 0;
 const times = [];
-const drawLog = [];
 
-function draw(t) {
-  state = sampleFrame(seed, t);
+function draw(t, hidden) {
+  if (state?.t !== t) state = sampleFrame(seed, t);
+  trace?.beginFrame();
   const before = performance.now();
-  paint(ctx, state, core, drawLog);
+  paint(ctx, state, core, hidden, trace?.setLayer);
   times.push(performance.now() - before);
   count++;
   if (times.length > 4096) times.shift();
@@ -39,12 +44,12 @@ function layout() {
   cancelAnimationFrame(request);
   if (state) offset = state.t;
   state = null;
-  drawLog.length = 0;
+  trace?.beginFrame();
   const { width, height } = gallery.getBoundingClientRect();
   core = renderFrame(canvas, menu.value === "scroll" ? "scroll" : "hanging", width, height);
   canvas.setAttribute("aria-label", menu.value === "04" ? "孤松望雁" : "空白畫框");
   if (menu.value !== "04") return;
-  paint ??= createPainter(sampleFrame(seed, offset));
+  paint ??= createPainter(sampleFrame(seed, offset), images);
   draw(offset);
   start = performance.now();
   if (!frozen) request = requestAnimationFrame(tick);
@@ -84,16 +89,35 @@ function sampleLuma(grid = 8) {
   return { cells: cells.map((value, i) => value / counts[i]), mean: sum / (width * height) };
 }
 
+async function initialize() {
+  try {
+    images = await loadAssets("04");
+    layout();
+    menu.addEventListener("change", layout);
+    new ResizeObserver(layout).observe(gallery);
+  } catch (error) {
+    canvas.hidden = true;
+    errorMessage.textContent = "畫作素材載入失敗：" + error.message;
+    errorMessage.hidden = false;
+    throw error;
+  }
+}
+
 window.__animi = {
-  ready: Promise.resolve().then(layout),
-  seek(t) {
+  ready: initialize(),
+  seek(t, { hide } = {}) {
     offset = t;
-    if (state) draw(t);
+    if (state) draw(t, hide?.length ? new Set(hide) : undefined);
     start = performance.now();
   },
   probe, sampleLuma,
-  drawLog: () => structuredClone(drawLog),
+  drawLog: () => trace?.read() ?? [],
   renderTimes: () => times.slice(),
 };
-menu.addEventListener("change", layout);
-new ResizeObserver(layout).observe(gallery);
+if (trace) {
+  window.__animi.inspectParts = () => state.layers.map(layer => ({
+    layer,
+    drawing: paint.drawingFor(layer),
+    paint: (target, core) => paint.drawPart(target, state, core, layer),
+  }));
+}

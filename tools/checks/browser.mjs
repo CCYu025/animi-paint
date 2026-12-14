@@ -9,7 +9,7 @@ export async function withBrowser(run, large = false) {
     browser = await chromium.launch();
     const url = "http://127.0.0.1:" + server.address().port + "/?p=04";
     const viewport = large ? { width: 2560, height: 1440 } : { width: 1280, height: 800 };
-    async function visit(query, inspect, prepare) {
+    async function visit(query, inspect, prepare, { waitForReady = true } = {}) {
       const context = await browser.newContext({
         viewport, deviceScaleFactor: large ? 2 : 1, serviceWorkers: "block",
       });
@@ -25,7 +25,7 @@ export async function withBrowser(run, large = false) {
         const page = await context.newPage();
         await prepare?.(page);
         await page.goto(url + query);
-        await page.evaluate(() => window.__animi.ready);
+        if (waitForReady) await page.evaluate(() => window.__animi.ready);
         return await inspect(page, external);
       } finally {
         await context.close();
