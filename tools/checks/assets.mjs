@@ -16,7 +16,38 @@ function pngSize(file) {
   return [file.readUInt32BE(16), file.readUInt32BE(20)];
 }
 
-export async function inspectAssets(dir) {
+// tEXt chunks, keyed by keyword. Anything malformed simply yields no entries.
+export function pngText(file) {
+  const text = {};
+  for (let offset = 8; offset + 12 <= file.length;) {
+    const length = file.readUInt32BE(offset);
+    const type = file.toString("ascii", offset + 4, offset + 8);
+    if (type === "tEXt") {
+      const data = file.subarray(offset + 8, offset + 8 + length);
+      const split = data.indexOf(0);
+      if (split > 0) text[data.toString("latin1", 0, split)] = data.toString("latin1", split + 1);
+    }
+    if (type === "IEND") break;
+    offset += 12 + length;
+  }
+  return text;
+}
+
+const markTolerance = 0.01;
+
+// Production bones carry their own joint marks in the PNG. They must agree with the manifest.
+function markError(entry, file) {
+  const text = pngText(file);
+  for (const [key, expected] of [["animi-anchor", entry.anchor], ["animi-tip", entry.tip]]) {
+    const marked = (text[key] ?? "").split(",").map(Number);
+    if (marked.length !== 2 || !marked.every(Number.isFinite)) return { reason: "missing PNG joint mark", key };
+    if (marked.some((coordinate, i) => Math.abs(coordinate - expected[i]) > markTolerance)) {
+      return { reason: "manifest joint differs from PNG mark", key, marked, expected };
+    }
+  }
+}
+
+export async function inspectAssets(dir, { embeddedMarks = false } = {}) {
   const errors = [];
   const paths = new Set();
   const registered = new Set();
@@ -52,6 +83,8 @@ export async function inspectAssets(dir) {
       if (sha256 !== createHash("sha256").update(file).digest("hex")) {
         errors.push({ element: path, index, reason: "sha256 mismatch" });
       }
+      const mark = embeddedMarks && entry.kind === "bone" ? markError(entry, file) : undefined;
+      if (mark) errors.push({ element: path, index, ...mark });
     }
     for (const file of paths) {
       if (!registered.has(file)) errors.push({ element: file, reason: "not in manifest" });
@@ -63,7 +96,7 @@ export async function inspectAssets(dir) {
 }
 
 export async function verifyAssets(root) {
-  const production = await inspectAssets(join(root, "assets"));
+  const production = await inspectAssets(join(root, "assets"), { embeddedMarks: true });
   const fixtures = await inspectAssets(join(root, "test", "fixtures"));
   const samples = production.samples + fixtures.samples;
   const recorded = production.recorded + fixtures.recorded;
