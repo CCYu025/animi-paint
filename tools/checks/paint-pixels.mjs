@@ -85,8 +85,8 @@ export function partErrors(bounds, actual, region, scale) {
 export function measureParts(core, targets, ctx = surface()) {
   const failures = [];
   const exemptions = [];
-  let samples = 0, enlarged = 0;
-  for (const { layer, bounds, paint, opacity, asset } of targets) {
+  let samples = 0, enlarged = 0, markers = 0;
+  for (const { layer, bounds, paint, opacity, asset, markerTargets } of targets) {
     const fail = (reason, value) => failures.push({ element: layer.id, reason, value });
     if (!(opacity > layerLimits.visibleAlpha)) {
       exemptions.push({ element: layer.id, reason: "frameState opacity", value: opacity });
@@ -98,13 +98,27 @@ export function measureParts(core, targets, ctx = surface()) {
       continue;
     }
     const w = widthOf(bounds), h = heightOf(bounds);
-    const scale = partScale(core, layer, bounds, asset);
+    // Even a wide fixture can have subpixel marks. At 222 px the shortest
+    // branch's 0.42 px dots span 3.38 pixels at the small-part sampling rate.
+    const scale = markerTargets && asset.kind === "bone" ? 8 : partScale(core, layer, bounds, asset);
     if (scale === 8) enlarged++;
     const region = integerBounds(bounds, Math.max(3, w / 2), Math.max(3, h / 2));
     const sw = widthOf(region) * scale, sh = heightOf(region) * scale;
     reset(ctx, sw, sh);
     paint(ctx, localCore(core, region, scale));
     const image = ctx.getImageData(0, 0, sw, sh);
+    if (markerTargets) {
+      const centers = markerCenters(image);
+      for (const [i, expected] of markerTargets.entries()) {
+        markers++;
+        const center = centers[i];
+        const actual = center ? [region.left + center[0] / scale, region.top + center[1] / scale] : null;
+        const error = actual && Math.hypot(actual[0] - expected[0], actual[1] - expected[1]);
+        if (error === null || error > partLimits.markerPx) {
+          fail("marker position", { point: i ? "tip" : "anchor", expected, actual, error, scale });
+        }
+      }
+    }
     const actual = alphaBounds(image);
     if (!actual) {
       fail("no nontransparent pixels", { opacity, scale, bounds });
@@ -117,29 +131,7 @@ export function measureParts(core, targets, ctx = surface()) {
           region.left + actual.right / scale, region.top + actual.bottom / scale) });
     }
   }
-  return { samples, enlarged, failures, exemptions };
-}
-
-export function measureFixtureMarkers(api, ctx, t, core, targets, part) {
-  const whole = rect(core.x, core.y, core.x + core.width, core.y + core.height);
-  const ids = targets.map(({ layer }) => layer.id);
-  for (const { layer, bounds, markerTargets } of targets) {
-    if (!markerTargets) continue;
-    const region = bounds && intersect(integerBounds(bounds, 1, 1), whole);
-    api.seek(t, { hide: ids.filter(id => id !== layer.id) });
-    const centers = region ? markerCenters(read(ctx, region)) : [];
-    for (const [i, expected] of markerTargets.entries()) {
-      const center = centers[i];
-      const actual = center ? [region.left + center[0], region.top + center[1]] : null;
-      const error = actual && Math.hypot(actual[0] - expected[0], actual[1] - expected[1]);
-      part.markers++;
-      if (error === null || error > partLimits.markerPx) {
-        part.failures.push({ element: layer.id, reason: "marker position",
-          value: { point: i ? "tip" : "anchor", expected, actual, error } });
-      }
-    }
-  }
-  api.seek(t);
+  return { samples, enlarged, markers, failures, exemptions };
 }
 
 const words = ({ data }) => new Uint32Array(data.buffer, data.byteOffset, data.byteLength / 4);

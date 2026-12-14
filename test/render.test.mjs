@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { inflateSync } from "node:zlib";
 import { runBrowserChecks } from "../tools/checks/browser-suite.mjs";
 import { renderTimes, verifyRender } from "../tools/checks/render.mjs";
 import { compareFrame } from "../tools/checks/render-observe.mjs";
@@ -7,6 +9,74 @@ import { expectedBounds, expectedMatrix } from "../tools/checks/paint-geometry.m
 import { belowRasterPrecision, measureLayers, measureParts, paperOverPaper, partErrors, partScale } from "../tools/checks/paint-pixels.mjs";
 import { procGeometry } from "../src/render/geometry.mjs";
 import { requiredLayers, sampleFrame } from "../src/paintings/p04.mjs";
+
+test("fixture bone bounds and both markers survive minification at seed 1", () => {
+  const core = { x: 35, y: 89, width: 222 };
+  const fixtures = new URL("./fixtures/", import.meta.url);
+  const { assets } = JSON.parse(readFileSync(new URL("manifest.json", fixtures)));
+  const { layers } = sampleFrame(1, renderTimes(1)[5]);
+  // fixture-pngs writes one IDAT after IHDR, with unfiltered RGBA rows.
+  const sources = new Map();
+  for (const asset of assets.filter(item => item.kind === "bone")) {
+    const png = readFileSync(new URL(asset.path, fixtures));
+    sources.set(asset, inflateSync(png.subarray(41, 41 + png.readUInt32BE(33))));
+  }
+  const ctx = {
+    canvas: {}, clearRect() {},
+    getImageData() { return { ...this.canvas, data: this.data }; },
+  };
+  const targets = layers.filter(layer => layer.draw === "pine-branch").map(layer => {
+    const asset = assets.find(item => item.layer === layer.id) ?? assets.find(item => item.layer === layer.draw);
+    const [w, h] = asset.pixels;
+    const source = sources.get(asset);
+    const bounds = expectedBounds(expectedMatrix(core, layer, asset), [{
+      points: [[15,16],[w-15,16],[w-15,h-16],[15,h-16]], radius: 0,
+    }]);
+    const { x, y, tipX, tipY } = layer.element;
+    const markerTargets = [[x,y],[tipX,tipY]].map(([u,v]) => [core.x + u * core.width, core.y + v * core.width]);
+    return {
+      layer, asset, bounds, markerTargets, opacity: 1,
+      paint(ctx, local) {
+        const { width, height } = ctx.canvas;
+        const { a, b, e, f } = expectedMatrix(local, layer, asset);
+        const norm = a*a + b*b;
+        ctx.data = new Uint8ClampedArray(width * height * 4);
+        for (let i = 0; i < width * height; i++) {
+          const dx = i % width + 0.5 - e;
+          const dy = Math.floor(i / width) + 0.5 - f;
+          const u = Math.floor((a*dx + b*dy) / norm);
+          const v = Math.floor((a*dy - b*dx) / norm);
+          if (u < 0 || v < 0 || u >= w || v >= h) continue;
+          const offset = v * (4*w + 1) + 1 + 4*u;
+          ctx.data.set(source.subarray(offset, offset + 4), i * 4);
+        }
+      },
+    };
+  });
+  const result = measureParts(core, targets, ctx);
+  assert.equal(result.enlarged, 14);
+  assert.equal(result.markers, 28);
+  assert.deepEqual(result.failures, []);
+  const main = targets.find(target => target.layer.id === "pine/main-4");
+  assert.equal(partScale(core, main.layer, main.bounds, main.asset), 1);
+  main.markerTargets[1][0] += 3;
+  const shifted = measureParts(core, [main], ctx);
+  assert.equal(shifted.failures.length, 1);
+  assert.equal(shifted.failures[0].reason, "marker position");
+  assert.equal(shifted.failures[0].value.point, "tip");
+  const shortest = targets.find(target => target.layer.id === "pine/lateral-7");
+  const source = sources.get(shortest.asset);
+  const [tx, ty] = shortest.asset.tip;
+  const stride = 4 * shortest.asset.pixels[0] + 1;
+  for (let row = ty - 18; row < ty + 18; row++) {
+    const start = row * stride + 1 + 4 * (tx - 18);
+    source.fill(0, start, start + 36 * 4);
+  }
+  const missing = measureParts(core, [shortest], ctx);
+  assert.equal(missing.failures.length, 1);
+  assert.equal(missing.failures[0].value.point, "tip");
+  assert.equal(missing.failures[0].value.actual, null);
+});
 
 test("the same third seed reaches every pixel check and its failure survives aggregation", async () => {
   const seeds = [1, 42, 123456];

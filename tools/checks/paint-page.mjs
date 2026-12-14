@@ -1,6 +1,6 @@
 import { procGeometry } from "../../src/render/geometry.mjs";
 import { alphaBounds, expectedBounds, expectedMatrix, scaled } from "./paint-geometry.mjs";
-import { measureFixtureMarkers, measureLayers, measureParts } from "./paint-pixels.mjs";
+import { measureLayers, measureParts } from "./paint-pixels.mjs";
 import { compareFrame, observeFrame, pathPoints } from "./render-observe.mjs";
 
 async function bitmapOutline(path) {
@@ -65,8 +65,7 @@ export async function prepare(entries, fixtures) {
     const render = compareFrame(targets, { ...observeFrame(api, ctx, core, t, targets), core, time: t });
 
     let start = performance.now();
-    const part = { ...measureParts(core, targets), markers: 0 };
-    if (fixtures) measureFixtureMarkers(api, ctx, t, core, targets, part);
+    const part = measureParts(core, targets);
     const partMs = performance.now() - start;
     start = performance.now();
     const layer = measureLayers(api, ctx, t, core, targets, paperRGB);
