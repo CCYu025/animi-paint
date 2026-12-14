@@ -2,9 +2,9 @@ import { clamp01, degrees, radians, smoothstep } from "../core/math.mjs";
 import { frameParts, pose, worldTransforms } from "../core/rig.mjs";
 import { swayComponents, swayLimit } from "../core/sway.mjs";
 
-const scale = 0.56;
-const ground = 1.981;
-const hip = [0.303, ground - 0.058 * scale];
+const scale = 0.67;
+const ground = 1.466;
+const hip = [0.263, ground - 0.058 * scale];
 const lower = 0.031;
 const upper = 0.031;
 const trip = 0.024 * scale;

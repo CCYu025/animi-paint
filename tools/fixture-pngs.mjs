@@ -34,7 +34,7 @@ export function fixturePng(width, height, colorAt) {
 }
 
 const entries = [
-  { path: "branch-left.png", kind: "bone", layer: "pine/left",
+  { path: "branch-left.png", kind: "bone", layer: "pine/main-1",
     anchor: [48, 51], tip: [488, 106], pixels: [540, 156] },
   { path: "branch-shared.png", kind: "bone", layer: "pine-branch",
     anchor: [71, 124], tip: [662, 69], pixels: [730, 184] },

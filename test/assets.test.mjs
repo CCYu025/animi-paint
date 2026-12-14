@@ -21,7 +21,7 @@ test("fixture PNG dimensions, hashes and manifest fields agree", async () => {
 });
 
 test("a bone maps PNG markers to the frameState endpoints with uniform scale", () => {
-  const asset = manifest.assets.find(item => item.layer === "pine/left");
+  const asset = manifest.assets.find(item => item.layer === "pine/main-1");
   for (const time of [0, 34, 90]) {
     const { element } = sampleFrame(42, time).layers.find(layer => layer.id === asset.layer);
     const { origin, angle, scale } = imageTransform(asset, element);

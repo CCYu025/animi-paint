@@ -75,45 +75,37 @@ function ridge(ctx, { points, y, fadeY, strokeWidth }, palette) {
 
 function cliff(ctx, rock, palette) {
   const outline = rock.points;
-  ctx.globalAlpha *= 0.5;
   line(ctx, outline);
   ctx.clip();
-  ctx.fillStyle = palette.ochre;
-  line(ctx, [[0,1.88],[0.32,1.98],[0.16,2.04],[0.08,2.23],[0,2.26]]);
-  ctx.fillStyle = palette.ink;
-  line(ctx, [[0.34,2.02],[0.18,2.055],[0.15,2.18],[0.23,2.12],[0.16,2.35],[0.34,2.26]]);
-  line(ctx, [[0,2.01],[0.08,1.97],[0.035,2.12],[0.07,2.15],[0,2.35]]);
-  line(ctx, [[0.03,2.4],[0.12,2.25],[0.19,2.21],[0.13,2.4]]);
+  for (const [index, facet] of rock.facets.entries()) {
+    ctx.globalAlpha = rock.alpha * (index % 2 ? 0.64 : 0.9);
+    line(ctx, facet);
+  }
+  ctx.fillStyle = "rgb(" + palette.paperRGB.join(",") + ")";
+  for (const [index, [first, bend, end]] of rock.seams.entries()) {
+    ctx.globalAlpha = rock.alpha * (index % 2 ? 0.28 : 0.48);
+    line(ctx, [first, bend, end, [bend[0] - 0.026, bend[1] + 0.055]]);
+  }
   ctx.globalAlpha = rock.alpha;
   line(ctx, outline, rock.strokeWidth);
-  line(ctx, [[0.02,2.02],[0.12,1.974],[0.26,2.01],[0.17,2.045],[0.14,2.16]], 0.003);
-  for (let i = 0; i < 26; i++) {
-    const x = (i * 0.087) % 0.32;
-    const y = 1.995 + (i * 0.173) % 0.38;
-    line(ctx, [[x,y],[x-0.016,y+0.052],[x-0.014,y+0.065],[x-0.04,y+0.10]], 0.001 + i%4 * 0.0007);
-  }
 }
 
-function bough(ctx, part, palette) {
-  line(ctx, [[-0.02,-0.59],[0.28,-0.50],[0.57,-0.12],[0.82,-0.31],[1.03,-0.12],
-    [1,0.14],[0.81,0.03],[0.57,0.43],[0.27,0.28],[0,0.63]]);
-  ctx.fillStyle = "rgb(" + palette.paperRGB.join(",") + ")";
-  ctx.globalAlpha *= 0.34;
-  line(ctx, [[0,-0.31],[0.29,-0.32],[0.54,0.11],[0.26,-0.08]]);
-  line(ctx, [[0.45,0.17],[0.60,0.12],[0.79,-0.18],[0.59,0.26]]);
-}
-
-function needles(ctx, part) {
-  for (const [x,y] of [[0,0],[0.48,-0.48],[0.46,0.49],[0.88,0.08],[0.17,0.83]]) {
-    ctx.globalAlpha = part.alpha * 0.42;
-    oval(ctx, x, y, 0.39, 0.64, 0.36);
-    ctx.globalAlpha = part.alpha;
-    for (let i = -7; i <= 7; i++) {
-      const angle = i * 0.32;
-      const reach = 0.39 + 0.10 * Math.cos(i * 4);
-      line(ctx, [[x-0.15,y],[x+reach*Math.cos(angle),y+1.6*reach*Math.sin(angle)]], 0.045);
+function pinePart(ctx, part) {
+  ctx.beginPath();
+  for (const shape of procGeometry[part.draw].shapes(part)) {
+    if (shape.points) {
+      const [first, ...rest] = shape.points;
+      ctx.moveTo(...first);
+      for (const point of rest) ctx.lineTo(...point);
+    } else {
+      const [x, y] = shape.center;
+      const [rx, ry] = shape.axes;
+      ctx.moveTo(x + rx, y);
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
     }
+    ctx.closePath();
   }
+  ctx.fill();
 }
 
 function limb(ctx, part) {
@@ -194,8 +186,8 @@ export function createPainter(initial, images = new Map()) {
       ctx.strokeStyle = palette.ochre;
       limb(ctx, part);
     },
-    "pine-trunk": bough, "pine-branch": bough, "pine-twig": bough,
-    "pine-needles": needles,
+    "pine-trunk": pinePart, "pine-branch": pinePart, "pine-twig": pinePart,
+    "pine-needles": pinePart,
     "goose-wing": feather, "goose-wing-tip": feather, "goose-head": limb,
     "goose-body": ctx => oval(ctx, 0, 0, 1, 0.39),
     seal: (ctx, seal, palette) => {

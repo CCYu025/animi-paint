@@ -2,9 +2,9 @@ import { clamp01, degrees, lerp, smoothstep } from "../core/math.mjs";
 import { cubicBezier } from "../core/path.mjs";
 import { frameParts, pose, worldTransforms } from "../core/rig.mjs";
 
-const route = cubicBezier([[0.44, 2.095], [0.55, 2.081], [0.70, 2.12], [0.84, 2.107]]);
-const hullWidth = 0.116;
-const hullHeight = 0.019;
+const route = cubicBezier([[0.638, 2.169], [0.702, 2.152], [0.79, 2.055], [0.872, 2.064]]);
+const hullWidth = 0.105;
+const hullHeight = 0.017;
 const wakeLife = 4;
 const shoulder = [0.038, 0];
 export const boatmanRig = {
@@ -40,8 +40,8 @@ function locationAt(event, t) {
 export function sampleBoat(t, event) {
   const [x, y] = locationAt(event, t);
   const p = progressAt(event, t);
-  const [ax, ay] = route.atDistance(clamp01(p - 0.003) * route.length);
-  const [bx, by] = route.atDistance(clamp01(p + 0.003) * route.length);
+  const [ax, ay] = route.atDistance(clamp01(p - 0.000001) * route.length);
+  const [bx, by] = route.atDistance(clamp01(p + 0.000001) * route.length);
   const angle = Math.atan2(by - ay, bx - ax);
   const strength = smoothstep((t - event.t0) / 2) * smoothstep((event.t1 - t) / 2);
   const relaxed = pose(boatmanRig);
@@ -50,11 +50,11 @@ export function sampleBoat(t, event) {
   const z = 61;
   // Change ends while moored before the return trip.
   const side = event.direction * (2 * smoothstep((t - event.t0 + 18) / 12) - 1);
-  const along = -side * hullWidth * 0.31;
+  const along = side * hullWidth * 0.31;
   const deck = -hullHeight * 0.67;
   const feet = [x + along * Math.cos(angle) - deck * Math.sin(angle),
     y + along * Math.sin(angle) + deck * Math.cos(angle)];
-  const scale = 0.72;
+  const scale = 0.62;
   const parts = frameParts(boatmanRig, worldTransforms(boatmanRig, angles, feet, scale), z, scale, 0.78);
   return { id: "boat", kind: "boat", x, y, z, angleDeg: degrees(angle), alpha: 0.72,
     hullWidth, hullHeight, parts };

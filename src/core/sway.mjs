@@ -50,7 +50,7 @@ export function createSway({ rig, species, origin, scale = 1, wind }) {
       // throughout the tip's possible travel, including its final displaced position.
       const minStrength = isTip ? Math.min(wind(x - tipTravel, t).strength, wind(x + tipTravel, t).strength) : 0;
       const room = isTip ? swayLimit(minStrength) - Math.abs(inherited) : internalCap * weight;
-      const amplitude = isTip ? 1.25 : 0.52 * weight;
+      const amplitude = (isTip ? 1.25 : 0.52 * weight) / (part.stiffness ?? 1);
       const phase = index * Math.PI * (3 - Math.sqrt(5));
       const components = swayComponents(species, localWind, t, phase, amplitude, room);
       const local = components.biasDeg + components.oscillationDeg;

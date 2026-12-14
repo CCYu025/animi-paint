@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import layouts from "../docs/study/04-layout/layouts.mjs";
 import { createFlock } from "../src/core/flock.mjs";
 import { radians } from "../src/core/math.mjs";
 import { cubicBezier, cycleIndexAt } from "../src/core/path.mjs";
 import { pose, worldTransforms } from "../src/core/rig.mjs";
 import { createSway, swayLimit } from "../src/core/sway.mjs";
 import { createWind } from "../src/core/wind.mjs";
-import { createDrawRegistry, drawCodes, sampleFrame, scheduleCycle } from "../src/paintings/p04.mjs";
+import { pineRig } from "../src/nature/pine.mjs";
+import { createDrawRegistry, drawCodes, requiredLayers, sampleFrame, scheduleCycle } from "../src/paintings/p04.mjs";
+
+const layout = layouts.find(({ id }) => id === "b");
 
 function close(a, b, tolerance = 1e-9) {
   assert.ok(Math.abs(a - b) <= tolerance, `${a} differs from ${b} by more than ${tolerance}`);
@@ -223,11 +227,47 @@ test("frame state is seekable and carries drawable layers and immutable schedule
   drawings.seal = { kind: "proc", fn: drawings.seal };
   const exact = { kind: "image", asset: { path: "branch-left.png" } };
   const shared = { kind: "image", asset: { path: "branch-shared.png" } };
-  const { resolve } = createDrawRegistry(drawings, new Map([["pine/left", exact], ["pine-branch", shared]]));
+  const { resolve } = createDrawRegistry(drawings, new Map([["pine/main-1", exact], ["pine-branch", shared]]));
   assert.deepEqual(resolve({ id: "paper", draw: "paper" }), { kind: "proc", fn: drawings.paper });
   assert.equal(resolve({ id: "seal", draw: "seal" }), drawings.seal);
-  assert.equal(resolve({ id: "pine/left", draw: "pine-branch" }), exact);
-  assert.equal(resolve({ id: "pine/middle", draw: "pine-branch" }), shared);
+  assert.equal(resolve({ id: "pine/main-1", draw: "pine-branch" }), exact);
+  assert.equal(resolve({ id: "pine/main-2", draw: "pine-branch" }), shared);
+});
+
+test("layout B scenery and the pine root meet at the specified positions", () => {
+  const { layers } = sampleFrame(42, 0);
+  const element = id => layers.find(layer => layer.id === id).element;
+  for (const scenery of layout.scenery) assert.deepEqual(element(scenery.id), scenery);
+  const root = element("pine/trunk-1");
+  assert.deepEqual([root.x, root.y], layout.pineOrigin);
+  const cliff = element("cliff");
+  const right = cliff.points.findIndex(([x]) => x >= root.x);
+  const [[ax, ay], [bx, by]] = cliff.points.slice(right - 1, right + 1);
+  assert.ok(root.y > ay + (root.x - ax) / (bx - ax) * (by - ay));
+});
+
+test("layout B pine bones retain their rest geometry, taper and required layer bindings", () => {
+  const { layers, branchTips } = sampleFrame(42, 0);
+  const transforms = worldTransforms(pineRig, pose(pineRig), layout.pineOrigin);
+  assert.equal(pineRig.parts.length, 32);
+  assert.deepEqual(requiredLayers.filter(id => id.startsWith("pine/")), layout.pineRig.parts.map(({ id }) => `pine/${id}`));
+  assert.deepEqual(branchTips.filter(tip => tip.species === "pine").map(({ id }) => id),
+    layout.pineRig.parts.filter(({ draw }) => draw === "pine-needles").map(({ id }) => id));
+  for (const { id, width, joint, tip } of layout.pineRig.parts) {
+    const { x, y, tipX, tipY } = transforms[id];
+    // Study pivots, angles and lengths are rounded to six decimals.
+    close(x, joint[0], 0.000005);
+    close(y, joint[1], 0.000005);
+    close(tipX, tip[0], 0.000005);
+    close(tipY, tip[1], 0.000005);
+    close(layers.find(layer => layer.id === `pine/${id}`).element.height, width);
+  }
+  const mainLine = ["trunk-1", "trunk-2", "trunk-3", ...layout.mainBranch]
+    .map(id => layers.find(layer => layer.id === `pine/${id}`).element);
+  for (let i = 1; i < mainLine.length; i++) {
+    assert.ok(mainLine[i - 1].height > mainLine[i].height);
+    assert.equal(mainLine[i - 1].tipThickness, mainLine[i].height);
+  }
 });
 
 test("the stance foot holds its ground through the other foot's step", () => {
@@ -236,8 +276,53 @@ test("the stance foot holds its ground through the other foot's step", () => {
   const before = frameAt(0.27);
   const after = frameAt(0.44);
   const foot = (frame, side) => frame.layers.find(({ id }) => id === `literatus/${side}Foot`).element;
+  const platform = layout.platform.xRange.map(x => [x, layout.platform.ground]);
+  const cliff = before.layers.find(({ id }) => id === "cliff").element;
+  assert.ok(cliff.points.some(([x, y], i) => x === platform[0][0] && y === platform[0][1] &&
+    cliff.points[i + 1][0] === platform[1][0] && cliff.points[i + 1][1] === platform[1][1]));
+  const rest = frameAt(0);
+  const torso = rest.layers.find(({ id }) => id === "literatus/torso").element;
+  assert.deepEqual([torso.x, torso.y], layout.person.hip);
+  assert.equal(torso.scale, layout.person.scale);
+  for (const side of ["far", "near"]) {
+    const { x, y, tipX, tipY } = foot(rest, side);
+    close(x, layout.person.feet[side][0]);
+    close(y, layout.platform.ground);
+    close(tipY, y);
+    assert.ok(x >= platform[0][0] && tipX <= platform[1][0]);
+  }
   close(foot(before, "far").x, foot(after, "far").x);
-  close(foot(before, "far").y, foot(after, "far").y);
+  close(foot(before, "far").y, layout.platform.ground);
+  close(foot(after, "far").y, layout.platform.ground);
   assert.notEqual(foot(before, "near").x, foot(after, "near").x);
   assert.notEqual(before.beings[0].x, after.beings[0].x);
+});
+
+test("the boat moors at the left end with its boatman on deck and sails within the water", () => {
+  const { t0, t1 } = scheduleCycle(42, 0).events.find(({ kind }) => kind === "boat");
+  const element = (t, id) => sampleFrame(42, t).layers.find(layer => layer.id === id).element;
+  const moored = element(t0 - 18, "boat");
+  assert.deepEqual([moored.x, moored.y], layout.boat.moor);
+  const boatman = element(t0 - 18, "boat/robe");
+  close(boatman.x, layout.boat.deckContact[0], 0.000001);
+  close(boatman.y, layout.boat.deckContact[1], 0.000001);
+  assert.equal(boatman.scale, layout.boat.scale);
+  const end = element(t1, "boat");
+  assert.deepEqual([end.x, end.y], layout.boat.route.at(-1));
+  for (let i = 0; i <= 48; i++) {
+    const { x, y, angleDeg, hullWidth, hullHeight } = element(t0 + (t1 - t0) * i / 48, "boat");
+    const angle = radians(angleDeg);
+    assert.equal(hullWidth, layout.boat.hullWidth);
+    assert.equal(hullHeight, layout.boat.hullHeight);
+    for (const u of [-hullWidth / 2, hullWidth / 2]) {
+      for (const v of [-hullHeight, 0]) {
+        const px = x + u * Math.cos(angle) - v * Math.sin(angle);
+        const py = y + u * Math.sin(angle) + v * Math.cos(angle);
+        const right = layout.shore.findIndex(([, bankY]) => bankY >= py);
+        const [[ax, ay], [bx, by]] = layout.shore.slice(right - 1, right + 1);
+        assert.ok(px > ax + (py - ay) / (by - ay) * (bx - ax) && px < 1);
+        assert.ok(py > layout.scenery.find(({ id }) => id === "water").y && py < 2.4);
+      }
+    }
+  }
 });
