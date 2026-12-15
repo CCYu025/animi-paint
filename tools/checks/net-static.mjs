@@ -16,28 +16,47 @@ function urlHost(value) {
   }
 }
 
-export function externalReferences(source, extension) {
-  const matches = [];
+function scanSource(source, extension) {
+  const references = [];
+  const textRendering = [];
+  const lineAt = index => source.slice(0, index).split("\n").length;
   function add(value, index) {
     const host = urlHost(value);
-    if (host) matches.push({ host, line: source.slice(0, index).split("\n").length });
+    if (host) references.push({ host, line: lineAt(index) });
+  }
+  function forbidden(code, offset, pattern) {
+    for (const match of code.matchAll(pattern)) textRendering.push({ token: match[0], line: lineAt(offset + match.index) });
   }
 
   function javascript(code, offset) {
     // Consume comments and regex literals before inspecting quoted strings.
     const tokens = /\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|(?:^|[=(:,!;?{\[]|\breturn)\s*\/(?![/*\s])(?:\\[^\r\n]|\[(?:\\.|[^\]\\\r\n])*\]|[^/\\[\r\n])+\/[a-z]*|'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|`(?:\\[\s\S]|[^`\\])*`/gm;
+    let masked = "";
+    let last = 0;
     for (const token of code.matchAll(tokens)) {
+      masked += code.slice(last, token.index);
+      last = token.index + token[0].length;
       const quote = token[0][0];
       if (quote === "'" || quote === '"' || quote === "`") {
         const content = token[0].slice(1, -1);
         add(content, offset + token.index + 1);
+        // Also catch static computed properties, but leave prose strings alone.
+        const left = code.slice(0, token.index).trimEnd();
+        if (left.endsWith("[") && /^\s*\]/.test(code.slice(last)) &&
+            (/^(?:fillText|strokeText|FontFace)$/.test(content) || content === "fonts" && /\bdocument\s*(?:\?\.)?\s*\[$/.test(left))) {
+          textRendering.push({ token: content === "fonts" ? "document.fonts" : content, line: lineAt(offset + token.index) });
+        }
+        forbidden(content, offset + token.index + 1, /@font-face\b/gi);
         if (quote === "`") {
           for (const expression of content.matchAll(/(?<!\\)\$\{([^{}]*)\}/g)) {
             javascript(expression[1], offset + token.index + expression.index + 3);
           }
         }
       }
+      masked += token[0].replace(/[^\r\n]/g, " ");
     }
+    masked += code.slice(last);
+    forbidden(masked, offset, /\b(?:fillText|strokeText|FontFace|document\s*\??\.\s*fonts)\b/g);
   }
 
   function css(code, offset) {
@@ -46,6 +65,7 @@ export function externalReferences(source, extension) {
       const url = token.slice(1).find((group) => group !== undefined);
       if (url !== undefined) add(url, offset + token.index);
     }
+    forbidden(code.replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\r\n]/g, " ")), offset, /@font-face\b/gi);
   }
 
   if ([".html", ".htm", ".svg"].includes(extension)) {
@@ -78,11 +98,15 @@ export function externalReferences(source, extension) {
   } else {
     javascript(source, 0);
   }
-  return matches;
+  return { references, textRendering };
 }
+
+export const externalReferences = (source, extension) => scanSource(source, extension).references;
+export const textRenderingReferences = (source, extension) => scanSource(source, extension).textRendering;
 
 export async function verifyStaticNetwork(root) {
   const references = [];
+  const textRendering = [];
   let samples = 0;
   let failure;
   let file = "src";
@@ -91,13 +115,16 @@ export async function verifyStaticNetwork(root) {
     for (file of files) {
       const source = await readFile(join(root, file), "utf8");
       samples++;
-      for (const reference of externalReferences(source, extname(file))) {
+      const scanned = scanSource(source, extname(file));
+      for (const reference of scanned.references) {
         references.push({ element: file, ...reference });
       }
+      for (const violation of scanned.textRendering) textRendering.push({ element: file, ...violation });
     }
   } catch (error) {
     failure = { element: file, reason: error.code ?? error.message };
   }
-  return { id: "V-NET", pass: samples > 0 && references.length === 0 && !failure, value: references.length,
-    threshold: 0, detail: { samples, references, failure } };
+  const value = references.length + textRendering.length;
+  return { id: "V-NET", pass: samples > 0 && value === 0 && !failure, value,
+    threshold: 0, detail: { samples, references, textRendering, failure } };
 }

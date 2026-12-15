@@ -17,8 +17,8 @@ test("the same third seed reaches every pixel check and its failure survives agg
     assert.deepEqual(check.detail.seeds, seeds);
     assert.equal(check.detail.results[2].error, "injected failure for 123456");
   }
-  // Palette and blank share one browser visit.
-  assert.equal(requested.filter(seed => seed === seeds[2]).length, 4);
+  // Geometry and layer checks share a visit, as do palette and blank.
+  assert.equal(requested.filter(seed => seed === seeds[2]).length, 5);
 });
 
 test("scheduled render checks include flight, boat, walking and gusts", () => {

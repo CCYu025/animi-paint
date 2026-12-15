@@ -1,12 +1,14 @@
 import { renderFrame } from "./render/frame.mjs";
 import { createPainter } from "./render/painting.mjs";
 import { sampleFrame } from "./paintings/p04.mjs";
+import { loadPaintingImages } from "./paintings/p04-assets.mjs";
 
 const menu = document.querySelector("#painting");
 const gallery = document.querySelector("#gallery");
 const canvas = document.querySelector("#frame");
-const ctx = canvas.getContext("2d");
 const params = new URLSearchParams(location.search);
+const verify = params.get("verify") === "1";
+const ctx = canvas.getContext("2d", verify ? { willReadFrequently: true } : undefined);
 const seed = Number(params.get("seed") ?? 1);
 const frozen = params.get("frozen") === "1";
 if ([...menu.options].some(option => option.value === params.get("p"))) menu.value = params.get("p");
@@ -17,6 +19,10 @@ let request;
 let core;
 let state;
 let paint;
+let assets;
+let drewFirst = false;
+let firstFrame;
+const painted = new Promise(resolve => { firstFrame = resolve; });
 let count = 0;
 const times = [];
 const drawLog = [];
@@ -27,6 +33,10 @@ function draw(t) {
   paint(ctx, state, core, drawLog);
   times.push(performance.now() - before);
   count++;
+  if (!drewFirst && !assets.missing.length && drawLog.every(layer => !layer.fallback)) {
+    drewFirst = true;
+    firstFrame();
+  }
   if (times.length > 4096) times.shift();
 }
 
@@ -43,8 +53,8 @@ function layout() {
   const { width, height } = gallery.getBoundingClientRect();
   core = renderFrame(canvas, menu.value === "scroll" ? "scroll" : "hanging", width, height);
   canvas.setAttribute("aria-label", menu.value === "04" ? "孤松望雁" : "空白畫框");
-  if (menu.value !== "04") return;
-  paint ??= createPainter(sampleFrame(seed, offset));
+  if (menu.value !== "04" || !assets) return;
+  paint ??= createPainter(sampleFrame(seed, offset), assets.images);
   draw(offset);
   start = performance.now();
   if (!frozen) request = requestAnimationFrame(tick);
@@ -61,7 +71,8 @@ function probe() {
     height: core.y + Math.ceil((seal.y + seal.height) * core.width) + 2 - y,
   };
   const layers = state.layers.map(({ id, z, draw }) => ({ id, z, draw }));
-  return structuredClone({ ...state, layers, core, sealRect, painting: "04", frameCount: count });
+  const fallbacks = [...new Set(drawLog.filter(entry => entry.fallback).map(entry => entry.draw))];
+  return structuredClone({ ...state, layers, core, sealRect, fallbacks, painting: "04", frameCount: count });
 }
 
 function sampleLuma(grid = 8) {
@@ -84,16 +95,39 @@ function sampleLuma(grid = 8) {
   return { cells: cells.map((value, i) => value / counts[i]), mean: sum / (width * height) };
 }
 
+const ready = loadPaintingImages().then(result => {
+  assets = result;
+  layout();
+  if (assets.missing.length) throw new Error(`Undecoded painting images: ${assets.missing.join(", ")}`);
+  return painted;
+});
+// The fallback scene stays playable even when the published readiness rejects.
+ready.catch(error => console.error(error));
 window.__animi = {
-  ready: Promise.resolve().then(layout),
+  ready,
   seek(t) {
     offset = t;
     if (state) draw(t);
     start = performance.now();
   },
   probe, sampleLuma,
+  imageStatus: () => assets ? Array.from(assets.images, ([draw, image]) => ({
+    draw, src: image.currentSrc, width: image.naturalWidth, height: image.naturalHeight,
+  })) : [],
   drawLog: () => structuredClone(drawLog),
   renderTimes: () => times.slice(),
 };
+if (verify) {
+  window.__animi.layerPixels = (id, testCore, width, height) => {
+    const layer = state.layers.find(entry => entry.id === id);
+    const surface = document.createElement("canvas");
+    surface.width = width;
+    surface.height = height;
+    const brush = surface.getContext("2d", { willReadFrequently: true });
+    paint(brush, { ...state, layers: [layer] }, testCore);
+    return brush.getImageData(0, 0, width, height);
+  };
+}
 menu.addEventListener("change", layout);
 new ResizeObserver(layout).observe(gallery);
+layout();

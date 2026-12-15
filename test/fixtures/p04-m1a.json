@@ -1,0 +1,89 @@
+{
+  "source": "Captured before the M1b renderer integration, with ornamental layers excluded",
+  "frames": [
+    {
+      "seed": 1,
+      "t": 60,
+      "parts": 29,
+      "dimensionsSha256": "c5f253adbcf5789a7c2065ebec08028c528306c6f74eb86847e85d37ecc51f39",
+      "simulationSha256": "e48ed0dac61ce0799989d82df923b2e67337c514ea6cd3ed844ce7341e6ff94f"
+    },
+    {
+      "seed": 1,
+      "t": 84,
+      "parts": 71,
+      "dimensionsSha256": "fae5699a581c41661e345955403044ead6764922bbe8f60e3c179595d924ab4c",
+      "simulationSha256": "2e0189367ee0daf46dbbae5e10c2f3c1f13ad93d54f34eeff0331035d42fd6bc"
+    },
+    {
+      "seed": 1,
+      "t": 116.5,
+      "parts": 71,
+      "dimensionsSha256": "fae5699a581c41661e345955403044ead6764922bbe8f60e3c179595d924ab4c",
+      "simulationSha256": "c5f8d968e76b3f86de523e025955070f54ca67dae0cadebf3abd72144cd2a936"
+    },
+    {
+      "seed": 1,
+      "t": 136.8,
+      "parts": 71,
+      "dimensionsSha256": "fae5699a581c41661e345955403044ead6764922bbe8f60e3c179595d924ab4c",
+      "simulationSha256": "d827cfb31a2db729d89c06098a26d9d8ae75478bf25a08237dabd3c61b95ef0f"
+    },
+    {
+      "seed": 1,
+      "t": 150,
+      "parts": 71,
+      "dimensionsSha256": "fae5699a581c41661e345955403044ead6764922bbe8f60e3c179595d924ab4c",
+      "simulationSha256": "f1f371913cd6a3c978b255508cee9672ff597c30524056d7bd9d927f53ff0ce8"
+    },
+    {
+      "seed": 1,
+      "t": 194.5,
+      "parts": 29,
+      "dimensionsSha256": "c5f253adbcf5789a7c2065ebec08028c528306c6f74eb86847e85d37ecc51f39",
+      "simulationSha256": "9ef002602e99ee9c9cf4f7d67bc79b580636ab0f9b1c99f46e0aaf2a15589ea1"
+    },
+    {
+      "seed": 42,
+      "t": 60,
+      "parts": 29,
+      "dimensionsSha256": "c5f253adbcf5789a7c2065ebec08028c528306c6f74eb86847e85d37ecc51f39",
+      "simulationSha256": "9eb771707ac0cf83e10f3418fca9d757583485d7610451177402807dce202db6"
+    },
+    {
+      "seed": 42,
+      "t": 84,
+      "parts": 59,
+      "dimensionsSha256": "0476450bff219fb22fd5eb274f434d13fb1fdc9e353bd16cd74d41ff73f6897f",
+      "simulationSha256": "1de3f42e08e86a96b535e7331c480db1199a8f4d2536fd639645597f330deef9"
+    },
+    {
+      "seed": 42,
+      "t": 116.5,
+      "parts": 59,
+      "dimensionsSha256": "0476450bff219fb22fd5eb274f434d13fb1fdc9e353bd16cd74d41ff73f6897f",
+      "simulationSha256": "60fab0527262240af2ab2d15f89fa18437d8a0df8946e565980f5ca6881841d5"
+    },
+    {
+      "seed": 42,
+      "t": 136.8,
+      "parts": 59,
+      "dimensionsSha256": "0476450bff219fb22fd5eb274f434d13fb1fdc9e353bd16cd74d41ff73f6897f",
+      "simulationSha256": "5741a28f189a3e1d2ba147cdedb758eb749cdd8e55d8f3eca850e2a81c8f37b4"
+    },
+    {
+      "seed": 42,
+      "t": 150,
+      "parts": 59,
+      "dimensionsSha256": "0476450bff219fb22fd5eb274f434d13fb1fdc9e353bd16cd74d41ff73f6897f",
+      "simulationSha256": "ead097b12fc00209d245d2c910ed559f490d3517142030cc525fea378d19c1ef"
+    },
+    {
+      "seed": 42,
+      "t": 194.5,
+      "parts": 29,
+      "dimensionsSha256": "c5f253adbcf5789a7c2065ebec08028c528306c6f74eb86847e85d37ecc51f39",
+      "simulationSha256": "afdf66d79a71779a5afc9d28908aec8cf9e57e9bc7f2bde9c7cfdadb635e5a78"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 const frozen = "&t=137.25&frozen=1";
+export const blankThreshold = 0.60;
 
 // Read the actual destination rectangles, including the current canvas transform.
 // Comparing only independent hashes would miss a repeatable reversal of cloud motion.
@@ -7,12 +8,12 @@ function observeClouds() {
   window.cloudDraws = [];
   const offsets = new WeakMap();
   CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
-    if (image instanceof HTMLCanvasElement && this.canvas.id === "frame") {
+    if (image.dataset?.draw === "cloud" && this.canvas.id === "frame") {
       const [x, y, width, height] = args.slice(-4);
       const center = new DOMPoint(x + width / 2, y + height / 2).matrixTransform(this.getTransform());
       window.cloudDraws.push({ x: center.x, offsets: offsets.get(image) ?? [] });
       offsets.delete(image);
-    } else if (image instanceof HTMLCanvasElement && args.length === 2) {
+    } else if (image.dataset?.draw === "cloud-mask" && this.canvas.dataset.draw === "cloud" && args.length === 2) {
       const positions = offsets.get(this.canvas) ?? [];
       positions.push(args[0] / image.width);
       offsets.set(this.canvas, positions);
@@ -92,6 +93,6 @@ export async function paletteAndBlank(visit, seed) {
   const low = Math.min(...readings.map(row => row.blank));
   return [
     { id: "V-PALETTE", pass: valid && high < 0.005, value: high, threshold: 0.005, detail },
-    { id: "V-BLANK", pass: valid && low >= 0.30, value: low, threshold: 0.30, detail },
+    { id: "V-BLANK", pass: valid && low >= blankThreshold, value: low, threshold: blankThreshold, detail },
   ];
 }

@@ -13,8 +13,9 @@ function noiseField(rng, columns, rows) {
   };
 }
 
-function mask(seed, paper) {
+function mask(seed, paper, low) {
   const surface = document.createElement("canvas");
+  surface.dataset.draw = "cloud-mask";
   const width = surface.width = 512;
   const height = surface.height = 96;
   const ctx = surface.getContext("2d");
@@ -22,15 +23,19 @@ function mask(seed, paper) {
   const rng = createRng(seed);
   const broad = noiseField(rng, 7, 3);
   const fine = noiseField(rng, 29, 9);
+  const shoreline = noiseField(rng, 9, 2);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const u = x / width;
       const v = y / height;
       const density = 0.75 * broad(u, v) + 0.25 * fine(u, v);
-      const edge = Math.sin(Math.PI * v);
+      const center = low ? 0.47 + 0.34 * (shoreline(u, 0.45) - 0.5) : 0.5;
+      const reach = low ? 0.20 + 0.26 * shoreline(u, 0.8) : 0.5;
+      const edge = Math.max(0, 1 - Math.abs(v - center) / reach);
+      const opening = low ? smoothstep((broad(u, 0.5) - 0.29) / 0.42) : 1;
       const index = 4 * (y * width + x);
       pixels.data.set(paper, index);
-      pixels.data[index + 3] = 255 * smoothstep(edge * (density + 0.45)) * edge;
+      pixels.data[index + 3] = 255 * smoothstep(edge * (density + 0.54)) * Math.sqrt(edge) * opening;
     }
   }
   ctx.putImageData(pixels, 0, 0);
@@ -38,9 +43,11 @@ function mask(seed, paper) {
 }
 
 export function createMist({ cloudMasks, paperRGB }) {
-  const mistRGB = paperRGB.map(channel => Math.round(channel + (255 - channel) * 0.48));
-  const masks = cloudMasks.map(({ seed }) => mask(seed, mistRGB));
+  const mistRGB = paperRGB.map(channel => Math.round(channel + (255 - channel) * 0.10));
+  const masks = cloudMasks.map(({ seed }) => mask(seed, mistRGB, false));
+  const lowMasks = cloudMasks.map(({ seed }) => mask(seed, paperRGB, true));
   const strip = document.createElement("canvas");
+  strip.dataset.draw = "cloud";
   strip.width = 512;
   strip.height = 96;
   const brush = strip.getContext("2d");
@@ -49,13 +56,14 @@ export function createMist({ cloudMasks, paperRGB }) {
     fade.addColorStop(part, part === 0 || part === 1 ? "transparent" : "black");
   }
   return function cloud(ctx, tile) {
+    const variants = tile.layer === "front" ? lowMasks : masks;
     brush.clearRect(0, 0, strip.width, strip.height);
     brush.globalCompositeOperation = "lighter";
     for (const blend of tile.maskBlend) {
       brush.globalAlpha = blend.alpha;
       const offset = (blend.x % tile.width) / tile.width * strip.width;
-      brush.drawImage(masks[blend.id], offset, 0);
-      brush.drawImage(masks[blend.id], offset + (offset < 0 ? strip.width : -strip.width), 0);
+      brush.drawImage(variants[blend.id], offset, 0);
+      brush.drawImage(variants[blend.id], offset + (offset < 0 ? strip.width : -strip.width), 0);
     }
     brush.globalAlpha = 1;
     brush.globalCompositeOperation = "destination-in";

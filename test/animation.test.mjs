@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { createFlock } from "../src/core/flock.mjs";
 import { radians } from "../src/core/math.mjs";
@@ -7,6 +8,7 @@ import { pose, worldTransforms } from "../src/core/rig.mjs";
 import { createSway, swayLimit } from "../src/core/sway.mjs";
 import { createWind } from "../src/core/wind.mjs";
 import { createDrawRegistry, drawCodes, sampleFrame, scheduleCycle } from "../src/paintings/p04.mjs";
+import m1a from "./fixtures/p04-m1a.json" with { type: "json" };
 
 function close(a, b, tolerance = 1e-9) {
   assert.ok(Math.abs(a - b) <= tolerance, `${a} differs from ${b} by more than ${tolerance}`);
@@ -221,4 +223,28 @@ test("the stance foot holds its ground through the other foot's step", () => {
   close(foot(before, "far").y, foot(after, "far").y);
   assert.notEqual(foot(before, "near").x, foot(after, "near").x);
   assert.notEqual(before.beings[0].x, after.beings[0].x);
+});
+
+test("configured wingbeat rates are 0.6 to 1.2 Hz independently of discrete motion sampling", () => {
+  for (let seed = 0; seed < 64; seed++) {
+    const event = scheduleCycle(seed, 0).events.find(event => event.kind === "flock");
+    const { frequencies } = createFlock({ seed, event, wind: createWind({ seed, dir: -1 }) });
+    assert.ok(frequencies.length >= 5);
+    for (const rate of frequencies) assert.ok(rate >= 0.6 && rate <= 1.2, `seed ${seed}: ${rate} Hz`);
+  }
+});
+
+test("M1b preserves the M1a simulation and rig part dimensions exactly", () => {
+  const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  for (const sample of m1a.frames) {
+    const { layers, ...state } = sampleFrame(sample.seed, sample.t);
+    const parts = layers.filter(layer => layer.id.includes("/")).map(({ id, element }) =>
+      [id, element.width, element.height, element.length, element.scale]);
+    const simulation = { ...state, layers: layers.filter(({ id }) => id !== "title" && id !== "seal")
+      .map(({ id, element }) => [id, element]) };
+    const label = `seed ${sample.seed}, t=${sample.t}`;
+    assert.equal(parts.length, sample.parts, label);
+    assert.equal(hash(parts), sample.dimensionsSha256, label);
+    assert.equal(hash(simulation), sample.simulationSha256, label);
+  }
 });

@@ -1,4 +1,5 @@
-import { createDrawRegistry } from "../paintings/p04.mjs";
+import { createDrawRegistry, spriteStyles } from "../paintings/p04.mjs";
+import { imageSpecs } from "../paintings/p04-assets.mjs";
 import { lerp, radians, smoothstep } from "../core/math.mjs";
 import { createMist } from "./clouds.mjs";
 
@@ -138,8 +139,33 @@ function head(ctx, part, palette) {
   oval(ctx, 0.48, 0.19, 0.37, 0.29);
 }
 
-function feather(ctx) {
-  line(ctx, [[-0.13,0],[0.22,-0.26],[1.18,-0.04],[0.76,0.16],[0,0.17]]);
+function feather(ctx, outer) {
+  const root = outer ? 0.105 : 0.16;
+  ctx.beginPath();
+  ctx.moveTo(-0.115, -root);
+  ctx.bezierCurveTo(0.30, -root - 0.055, 0.70, -0.135, 1.09, -0.035);
+  ctx.quadraticCurveTo(0.69, 0.10, -0.11, root * 0.71);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function gooseBody(ctx) {
+  ctx.beginPath();
+  ctx.moveTo(-0.96, 0.055);
+  ctx.bezierCurveTo(-0.64, -0.25, -0.22, -0.37, 0.48, -0.25);
+  ctx.bezierCurveTo(1.06, -0.15, 1.02, 0.11, 0.64, 0.22);
+  ctx.quadraticCurveTo(0.09, 0.43, -0.96, 0.055);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function gooseHead(ctx) {
+  ctx.beginPath();
+  ctx.moveTo(-0.13, -0.24);
+  ctx.quadraticCurveTo(0.65, -0.38, 1.04, -0.08);
+  ctx.quadraticCurveTo(0.74, 0.17, -0.13, 0.22);
+  ctx.closePath();
+  ctx.fill();
 }
 
 function wake(ctx, trail) {
@@ -153,13 +179,30 @@ function wake(ctx, trail) {
   }
 }
 
-export function createPainter(initial) {
-  const registry = createDrawRegistry({
+function drawBitmap(ctx, spec, element, core) {
+  const { image, anchor, pxPerUnit, space } = spec;
+  const w = image.naturalWidth;
+  const h = image.naturalHeight;
+  if (space === "tile") {
+    for (let y = 0; y < core.height / core.width; y += spec.tileWidth) {
+      ctx.drawImage(image, 0, 0, w, h, 0, y, spec.tileWidth, spec.tileWidth);
+    }
+    return;
+  }
+  const moving = space === "local";
+  ctx.translate(...(moving ? [element.x, element.y] : spec.position));
+  ctx.rotate(radians(moving ? element.worldDeg ?? element.angleDeg ?? 0 : 0));
+  ctx.scale(1 / pxPerUnit, 1 / pxPerUnit);
+  ctx.drawImage(image, 0, 0, w, h, -anchor[0] * w, -anchor[1] * h, w, h);
+}
+
+export function createPainter(initial, images = new Map()) {
+  const drawings = {
     paper: (ctx, paper, palette) => {
       ctx.fillStyle = "rgb(" + palette.paperRGB.join(",") + ")";
       ctx.fillRect(0, 0, 1, 1);
     },
-    ridge,
+    "far-ridge": ridge, "near-ridge": ridge,
     water: waterWash(initial),
     cloud: createMist(initial),
     ripple: (ctx, { points, strokeWidth }) => {
@@ -194,8 +237,9 @@ export function createPainter(initial) {
     },
     "pine-trunk": bough, "pine-branch": bough, "pine-twig": bough,
     "pine-needles": needles,
-    "goose-wing": feather, "goose-wing-tip": feather, "goose-head": limb,
-    "goose-body": ctx => oval(ctx, 0, 0, 1, 0.39),
+    "goose-wing": ctx => feather(ctx, false), "goose-wing-tip": ctx => feather(ctx, true),
+    "goose-head": gooseHead, "goose-body": gooseBody,
+    title: () => {},
     seal: (ctx, seal, palette) => {
       ctx.fillStyle = palette.seal;
       ctx.fillRect(0, 0, 1, 1);
@@ -204,7 +248,13 @@ export function createPainter(initial) {
       ctx.strokeRect(0.13, 0.13, 0.74, 0.74);
       ctx.strokeRect(0.34, 0.34, 0.32, 0.32);
     },
-  });
+  };
+  for (const [code, style] of Object.entries(spriteStyles)) drawings[code] = drawings[style];
+  for (const [code, image] of images) {
+    const spec = imageSpecs[code];
+    drawings[code] = { ...spec, kind: "image", src: image.currentSrc, scale: 1 / spec.pxPerUnit, image };
+  }
+  const registry = createDrawRegistry(drawings);
 
   return function paint(ctx, frame, core, log = []) {
     let count = 0;
@@ -217,19 +267,26 @@ export function createPainter(initial) {
     ctx.fillStyle = ctx.strokeStyle = frame.palette.ink;
     for (const { id, draw, element } of frame.layers) {
       ctx.save();
-      ctx.globalAlpha = element.alpha;
+      const drawing = registry[draw];
+      const fallback = drawing.kind === "proc" && Object.hasOwn(imageSpecs, draw);
+      // Pine sprites already carry the approved ink opacity in their PNG.
+      const alpha = drawing.kind === "image" && id.startsWith("pine/") ? 1 : element.alpha;
+      ctx.globalAlpha = alpha;
       // Paths already contain world coordinates. Rig parts use their pivot as local origin.
-      if (!element.points && draw !== "wake") {
+      if (drawing.kind === "proc" && !element.points && draw !== "wake") {
         ctx.translate(element.x, element.y);
         ctx.rotate(radians(element.worldDeg ?? element.angleDeg ?? 0));
         ctx.scale(element.hullWidth ?? element.width, element.hullHeight ?? element.height);
       }
       const { a, b, c, d, e, f } = ctx.getTransform();
-      registry[draw].fn(ctx, element, frame.palette);
+      if (drawing.kind === "image") drawBitmap(ctx, drawing, element, core);
+      else drawing.fn(ctx, element, frame.palette);
       // Publish only completed draws and reuse the previous frame's records.
       const entry = log[count] ??= {};
       entry.id = id;
       entry.draw = draw;
+      entry.kind = drawing.kind;
+      entry.fallback = fallback;
       entry.a = a;
       entry.b = b;
       entry.c = c;
