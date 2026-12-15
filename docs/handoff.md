@@ -11,6 +11,9 @@
 - 畫風研究已合併進 `main`（PR #9）：`research/study/`（10 張研究圖和對照頁）、`research/scroll/`（城河橫卷草圖）、`research/preview/`（皮影預覽頁）。說明見 `research/README.md`。研究素材不放 `assets/`，所以不受 V-ASSET 約束。
 - 本機（Windows）已裝好 Playwright 1.63.0 和 Chromium，執行時要帶 `PLAYWRIGHT_BROWSERS_PATH=0`（見 setup.md §3c）。
 - **M1b 進行中**：簡報 [m1b.md](briefs/m1b.md) v2.1 已經過顧問兩次審查，核准先派第 0 輪（松樹試製）。
+- 使用者 2026-12-15 決定：
+  - 第一階段里程碑到 04《孤松望雁》完成為止，驗收後才開始其他畫幅；
+  - 動畫維持關節組裝，不改逐幀動畫。驗收後再排「換片」（replacement parts），例如袍襬依步伐換 3 到 4 張、雁翼依相位換 3 張。理由：AI 生成的逐幀圖前後會抖動，也跟不上連續變化的風場，而且皮影戲風格本來就是需求。
 
 ## 已完成的里程碑與 PR
 

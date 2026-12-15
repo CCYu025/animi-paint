@@ -269,6 +269,9 @@ export async function verifyRender(visit, seed) {
   let layerSamples = 0;
   const layerFailures = [];
   const seenImages = new Set();
+  const procedures = new Set();
+  const visibility = [];
+  const pixelTimes = new Set([times[0], times.at(-4), times.at(-3), times.at(-1)]);
   await visit("&seed=" + seed + "&frozen=1&verify=1", async page => {
     for (const t of times) {
       const frame = sampleFrame(seed, t);
@@ -281,19 +284,24 @@ export async function verifyRender(visit, seed) {
       pixels += result.pixels;
       calls += observed.observations.reduce((sum, layer) => sum + layer.draws, 0);
       failures.push(...result.failures);
-      const layers = await verifyLayers(page, frame, observed, expected.images, seenImages, t === times[0] || t === times.at(-1));
+      const layers = await verifyLayers(page, frame, observed, expected.images, seenImages, pixelTimes.has(t));
       layerSamples += layers.samples;
       layerFailures.push(...layers.failures);
+      layers.procedures.forEach(draw => procedures.add(draw));
+      visibility.push(...layers.visibility.map(row => ({ t, ...row })));
     }
   });
   const missing = Object.keys(expected.images).filter(draw => !seenImages.has(draw));
   for (const element of missing) layerFailures.push({ element, reason: "image not sampled" });
+  for (const element of ["goose-wing", "goose-wing-tip", "goose-head", "goose-body", "wake", "ripple", "cloud", "water"]) {
+    if (!procedures.has(element)) layerFailures.push({ element, reason: "procedural ink not sampled" });
+  }
   return [
     { id: "V-RENDER", value: failures.length, threshold: renderLimits,
       pass: samples > 0 && pixels > 0 && calls > 0 && failures.length === 0,
       detail: { seed, samples, times, pixels, calls, failures } },
     { id: "V-LAYER", value: layerFailures.length, threshold: 0,
       pass: layerSamples > 0 && !layerFailures.length,
-      detail: { samples: layerSamples, images: seenImages.size, failures: layerFailures } },
+      detail: { samples: layerSamples, images: seenImages.size, procedures: [...procedures], visibility, failures: layerFailures } },
   ];
 }

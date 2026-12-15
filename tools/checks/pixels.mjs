@@ -1,4 +1,5 @@
 const frozen = "&t=137.25&frozen=1";
+export const blankThreshold = 0.60;
 
 // Read the actual destination rectangles, including the current canvas transform.
 // Comparing only independent hashes would miss a repeatable reversal of cloud motion.
@@ -92,6 +93,6 @@ export async function paletteAndBlank(visit, seed) {
   const low = Math.min(...readings.map(row => row.blank));
   return [
     { id: "V-PALETTE", pass: valid && high < 0.005, value: high, threshold: 0.005, detail },
-    { id: "V-BLANK", pass: valid && low >= 0.30, value: low, threshold: 0.30, detail },
+    { id: "V-BLANK", pass: valid && low >= blankThreshold, value: low, threshold: blankThreshold, detail },
   ];
 }

@@ -1,5 +1,5 @@
 import { withBrowser, performanceChecks } from "./browser.mjs";
-import { determinism, paletteAndBlank } from "./pixels.mjs";
+import { blankThreshold, determinism, paletteAndBlank } from "./pixels.mjs";
 import { flicker } from "./flicker.mjs";
 import { verifyBrowserNetwork } from "./net-browser.mjs";
 import { verifyRender, renderLimits } from "./render.mjs";
@@ -11,7 +11,7 @@ const tasks = [
   [verifyReady, { "V-READY": 0 }],
   [determinism, { "V-DET": 0 }],
   [(visit, seed) => performanceChecks(visit, true, seed), { "V-FPS": 55, "V-FRAME": 12 }, 2],
-  [paletteAndBlank, { "V-PALETTE": 0.005, "V-BLANK": 0.3 }],
+  [paletteAndBlank, { "V-PALETTE": 0.005, "V-BLANK": blankThreshold }],
   [flicker, { "V-FLICKER": 0.004 }],
   [verifyBrowserNetwork, { "V-NET": 0 }, 2],
 ];
@@ -27,10 +27,11 @@ export async function runBrowserChecks(visit, seeds) {
   const results = [];
   for (const [run, thresholds, count] of tasks) {
     const runs = [];
-    for (const seed of seeds.slice(0, count)) {
+    const tested = seeds.slice(0, count);
+    for (const [index, seed] of tested.entries()) {
       let checks;
       try {
-        checks = await run(visit, seed);
+        checks = await run(visit, seed, { index, total: tested.length });
       } catch (error) {
         checks = failed(thresholds, error);
       }

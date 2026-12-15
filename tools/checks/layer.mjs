@@ -8,7 +8,7 @@ function alphaFor(layer, spec) {
 
 // Run only on the verification page. The expected raster is drawn independently
 // from the source PNG and the cut-record transform, under the same core clip.
-async function comparePixels({ list, ratio }) {
+async function comparePixels({ list, ratio, composite }) {
   const api = window.__animi;
   const cache = window.__p04ExpectedBitmaps ??= new Map();
   const failures = [];
@@ -109,35 +109,100 @@ async function comparePixels({ list, ratio }) {
       Math.abs(actual.mass - wanted.mass) <= Math.max(100, wanted.mass*0.035);
   }
 
-  for (const { id, spec, position, angle, opacity, element } of list) {
+  function pointBounds(points, pad) {
+    const [left, top, right, bottom] = [Math.min, Math.min, Math.max, Math.max]
+      .map((extreme, index) => extreme(...points.map(point => point[index % 2])));
+    return [left-pad, top-pad, right-left+2*pad, bottom-top+2*pad];
+  }
+
+  function proceduralInk(id, draw, element) {
+    if (draw === "wake" || draw === "ripple") {
+      const arms = draw === "wake" ? [element.left, element.right] : [];
+      const points = draw === "wake" ? arms.flat().map(({ x, y }) => [x, y]) : element.points;
+      const { width, height, core } = windowFor(pointBounds(points, 2 * element.strokeWidth));
+      const ref = surface(width, height);
+      ref.setTransform(core.width, 0, 0, core.width, core.x, core.y);
+      ref.beginPath();
+      ref.rect(0, 0, 1, ratio);
+      ref.clip();
+      ref.lineWidth = element.strokeWidth;
+      ref.lineCap = ref.lineJoin = "round";
+      if (draw === "wake") {
+        for (const arm of arms) for (let i = 1; i < arm.length; i++) {
+          const from = arm[i-1], to = arm[i];
+          ref.globalAlpha = from.alpha;
+          ref.beginPath();
+          ref.moveTo(from.x, from.y);
+          ref.lineTo(to.x, to.y);
+          ref.stroke();
+        }
+      } else {
+        ref.globalAlpha = element.alpha;
+        ref.beginPath();
+        ref.moveTo(...points[0]);
+        ref.quadraticCurveTo(...points[1], ...points[2]);
+        ref.stroke();
+      }
+      const wanted = metrics(ref.getImageData(0, 0, width, height));
+      const actual = metrics(api.layerPixels(id, core, width, height));
+      if (!compare(actual, wanted)) return { reason: "procedural stroke ink", draw, expectedMass: wanted.mass, actualMass: actual.mass };
+      return;
+    }
+
+    if (draw === "water" || draw === "cloud") {
+      const { x, y, width: w, height: h, alpha } = element;
+      const centered = draw === "cloud";
+      const { width, height, core } = windowFor([centered ? x-w/2 : x, centered ? y-h/2 : y, w, h], 800);
+      const actual = metrics(api.layerPixels(id, core, width, height));
+      const coverage = actual.mass / (255 * alpha * w * h * core.width**2);
+      const floor = centered ? (element.layer === "front" ? 0.002 : 0.01) : 0.06;
+      if (!(coverage >= floor)) return { reason: "procedural wash ink", draw, coverage, floor };
+      return;
+    }
+
+    if (draw !== "goose-body") {
+      const { x, y, width: w, height: h, alpha } = element;
+      const radius = 1.35 * Math.max(w, h);
+      const { width, height, core } = windowFor([x-radius, y-radius, 2*radius, 2*radius]);
+      const actual = metrics(api.layerPixels(id, core, width, height));
+      const coverage = actual.mass / (255 * alpha * w * h * core.width**2);
+      if (!(coverage >= 0.10 && coverage <= 0.65)) return { reason: "procedural goose ink coverage", draw, coverage };
+      return;
+    }
+
+    // Inspect the body in its own rotated axes, so the wing cannot mask it.
+    const unit = 80 / element.width;
+    const core = { width: unit, height: ratio*unit, x: 250 - element.x*unit, y: 250 - element.y*unit };
+    const raster = api.layerPixels(id, core, 500, 500);
+    const radians = element.worldDeg * Math.PI / 180;
+    const cos = Math.cos(radians), sin = Math.sin(radians);
+    const projected = [Infinity, Infinity, -Infinity, -Infinity];
+    let mass = 0;
+    for (let i = 3; i < raster.data.length; i += 4) {
+      if (!raster.data[i]) continue;
+      mass += raster.data[i];
+      const pixel = (i-3)/4;
+      const dx = (pixel % 500 + 0.5 - 250) / 80;
+      const dy = (Math.floor(pixel / 500) + 0.5 - 250) / 80;
+      const x = dx*cos + dy*sin;
+      const y = -dx*sin + dy*cos;
+      projected[0] = Math.min(projected[0], x);
+      projected[1] = Math.min(projected[1], y);
+      projected[2] = Math.max(projected[2], x);
+      projected[3] = Math.max(projected[3], y);
+    }
+    const [l, t, r, b] = projected;
+    const coverage = mass / (255 * element.alpha * 80**2);
+    if (!(r-l >= 1.74 && r-l <= 2.12 && b-t >= 0.48 && b-t <= 0.68 && coverage >= 0.54 && coverage <= 0.94)) {
+      return { reason: "procedural goose ink extent", draw, bounds: projected, coverage };
+    }
+  }
+
+  for (const { id, draw, spec, position, angle, opacity, element } of list) {
     samples++;
     if (!spec) {
-      // Inspect the body in its own rotated local axes, without other birds
-      // or wings covering it. This envelope describes the hand-painted mark.
-      const unit = 80 / element.width;
-      const core = { width: unit, height: ratio*unit, x: 250 - element.x*unit, y: 250 - element.y*unit };
-      const raster = api.layerPixels(id, core, 500, 500);
-      const radians = element.worldDeg * Math.PI / 180;
-      const projected = [Infinity, Infinity, -Infinity, -Infinity];
-      let mass = 0;
-      for (let i = 3; i < raster.data.length; i += 4) {
-        if (!raster.data[i]) continue;
-        mass += raster.data[i];
-        const pixel = (i-3)/4;
-        const dx = (pixel % 500 + 0.5 - 250) / 80;
-        const dy = (Math.floor(pixel / 500) + 0.5 - 250) / 80;
-        const x = dx*Math.cos(radians) + dy*Math.sin(radians);
-        const y = -dx*Math.sin(radians) + dy*Math.cos(radians);
-        projected[0] = Math.min(projected[0], x);
-        projected[1] = Math.min(projected[1], y);
-        projected[2] = Math.max(projected[2], x);
-        projected[3] = Math.max(projected[3], y);
-      }
-      const [l, t, r, b] = projected;
-      const coverage = mass / (255 * element.alpha * 80**2);
-      if (!(r-l >= 1.74 && r-l <= 2.12 && b-t >= 0.48 && b-t <= 0.68 && coverage >= 0.54 && coverage <= 0.94)) {
-        failures.push({ element: id, reason: "procedural goose ink extent", bounds: projected, coverage });
-      }
+      const failure = proceduralInk(id, draw, element);
+      if (failure) failures.push({ element: id, ...failure });
       continue;
     }
     const { image, valid } = await source(spec);
@@ -152,7 +217,81 @@ async function comparePixels({ list, ratio }) {
     const actual = metrics(api.layerPixels(id, core, width, height));
     if (!compare(actual, wanted)) failures.push({ element: id, reason: "drawn ink extent or coverage", actual, wanted });
   }
-  return { failures, samples };
+
+  const visibility = [];
+  if (composite) {
+    const { core, time, groups, fog } = composite;
+    const ctx = document.querySelector("#frame").getContext("2d");
+    const read = () => ctx.getImageData(core.x, core.y, core.width, core.height);
+    const full = read().data;
+    const origin = { ...core, x: 0, y: 0 };
+    // Only the foreground mist attenuates the expected boat ink. In particular,
+    // the paper never enters this transmission calculation.
+    const transmission = new Float32Array(core.width * core.height).fill(1);
+    for (const id of fog) {
+      const { data } = api.layerPixels(id, origin, core.width, core.height);
+      for (let i = 0; i < transmission.length; i++) transmission[i] *= 1 - data[i*4+3] / 255;
+    }
+    const delta = (a, b, i) => 0.2126*(a[i] - b[i]) + 0.7152*(a[i+1] - b[i+1]) + 0.0722*(a[i+2] - b[i+2]);
+    try {
+      for (const { element, members, minimum } of groups) {
+        const targets = new Set(members.map(({ spec }) => "/" + spec.path));
+        const original = ctx.drawImage;
+        const ref = surface(core.width, core.height);
+        let without;
+        try {
+          ctx.drawImage = function (image, ...args) {
+            if (!image.currentSrc || !targets.has(new URL(image.currentSrc, location.href).pathname)) {
+              return original.call(this, image, ...args);
+            }
+          };
+          api.seek(time);
+          without = read();
+        } finally {
+          delete ctx.drawImage;
+        }
+        ref.putImageData(without, 0, 0);
+        for (const { spec, position, angle, opacity } of members) {
+          ref.save();
+          drawExpected(ref, spec, (await source(spec)).image, origin, position, angle, opacity);
+          ref.restore();
+        }
+        const predicted = ref.getImageData(0, 0, core.width, core.height).data;
+        let wanted = 0, actual = 0;
+        for (let i = 0; i < full.length; i += 4) {
+          const change = delta(without.data, predicted, i);
+          if (change <= 0.5) continue;
+          wanted += element === "boat" || element === "boatman" ? change * transmission[i / 4] : change;
+          actual += Math.max(0, delta(without.data, full, i));
+        }
+        const fraction = wanted > 0 ? actual / wanted : 0;
+        visibility.push({ element, fraction, minimum });
+        samples++;
+        if (!(wanted > 0 && fraction >= minimum && fraction <= 1.12)) {
+          failures.push({ element, reason: "ink visible after compositing", wanted, actual, fraction, minimum });
+        }
+      }
+    } finally {
+      api.seek(time);
+    }
+  }
+  return { failures, samples, visibility };
+}
+
+function sampleProcedural(draw, element) {
+  if (draw === "water") return true;
+  if (draw === "cloud") return element.x > 0.07 && element.x < 0.93;
+  if (draw === "wake") return element.left.some(point => point.alpha > 0.015);
+  if (draw === "ripple") return element.alpha >= 0.03 && element.x >= 0 && element.x < 1 && element.y < 2.37;
+  const margin = 3.5 * element.width;
+  return draw.startsWith("goose-") && element.alpha >= 0.15 && element.x > margin && element.x < 1-margin;
+}
+
+function imagePlacement(layer, spec) {
+  const moving = spec.space === "local";
+  const { id, element } = layer;
+  return { id, spec, opacity: alphaFor(layer, spec), position: moving ? [element.x, element.y] : spec.position,
+    angle: moving ? (element.worldDeg ?? element.angleDeg ?? 0)*Math.PI/180 : 0 };
 }
 
 export async function verifyLayers(page, frame, observed, images, seenImages, extraSample) {
@@ -171,10 +310,7 @@ export async function verifyLayers(page, frame, observed, images, seenImages, ex
     samples++;
     if (!spec) {
       if (actual.calls.some(({ segments }) => segments === 0)) fail("empty procedural path");
-      const margin = 3.5 * element.width;
-      if (extraSample && draw === "goose-body" && element.alpha >= 0.15 && element.x > margin && element.x < 1-margin) {
-        list.push({ id, element });
-      }
+      if (extraSample && sampleProcedural(draw, element)) list.push({ id, draw, element });
       continue;
     }
     if (actual.calls.some(call => call.name !== "drawImage" || imagePath(call.src) !== spec.path)) {
@@ -186,10 +322,26 @@ export async function verifyLayers(page, frame, observed, images, seenImages, ex
     const alreadySeen = seenImages.has(draw);
     seenImages.add(draw);
     if (alreadySeen && !extraSample) continue;
-    const moving = spec.space === "local";
-    list.push({ id, spec, opacity, position: moving ? [element.x, element.y] : spec.position,
-      angle: moving ? (element.worldDeg ?? element.angleDeg ?? 0)*Math.PI/180 : 0 });
+    list.push(imagePlacement(layer, spec));
   }
-  const raster = await page.evaluate(comparePixels, { list, ratio: observed.core.height / observed.core.width });
-  return { samples: samples + raster.samples, failures: [...failures, ...raster.failures.map(error => ({ t: frame.t, ...error }))] };
+  const groups = [];
+  if (extraSample) {
+    for (const [element, pattern, minimum] of [
+      ["title", /^title$/, 0.85], ["seal", /^seal$/, 0.85], ["pine", /^pine\//, 0.80],
+      ["literatus", /^literatus\//, 0.80], ["boat", /^boat$/, 0.80], ["boatman", /^boat\//, 0.80],
+    ]) {
+      const members = Object.values(images).filter(spec => pattern.test(spec.id)).map(spec => {
+        const layer = frame.layers.find(layer => layer.id === spec.id);
+        return layer ? imagePlacement(layer, spec) : null;
+      }).filter(Boolean);
+      if (members.length) groups.push({ element, members, minimum });
+      else failures.push({ t: frame.t, element, reason: "composite group is missing" });
+    }
+  }
+  const raster = await page.evaluate(comparePixels, { list, ratio: observed.core.height / observed.core.width,
+    composite: extraSample ? { core: observed.core, time: frame.t, groups,
+      fog: frame.layers.filter(layer => layer.draw === "cloud" && layer.element.layer === "front").map(layer => layer.id) } : null });
+  const procedures = [...new Set(list.filter(row => !row.spec).map(row => row.draw))];
+  return { samples: samples + raster.samples, visibility: raster.visibility, procedures,
+    failures: [...failures, ...raster.failures.map(error => ({ t: frame.t, ...error }))] };
 }
