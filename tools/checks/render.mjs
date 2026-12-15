@@ -1,4 +1,6 @@
 import { sampleFrame, scheduleCycle } from "../../src/paintings/p04.mjs";
+import expected from "./expected/p04-assets.json" with { type: "json" };
+import { verifyLayers } from "./layer.mjs";
 
 export const renderLimits = { position: 0.002, angleDeg: 0.5, scale: 0.02, pixelCenter: 0.01 };
 
@@ -46,8 +48,10 @@ export function observeFrame({ t, targets }) {
     };
   }
 
-  const methods = ["save", "restore", "moveTo", "lineTo", "quadraticCurveTo",
+  const draws = new Set(["fill", "stroke", "fillRect", "strokeRect", "drawImage"]);
+  const methods = ["save", "restore", "beginPath", "moveTo", "lineTo", "quadraticCurveTo", "bezierCurveTo", "ellipse", "arc", "rect",
     "fill", "stroke", "fillRect", "strokeRect", "drawImage"];
+  let segments = 0;
   for (const name of methods) {
     const original = ctx[name];
     ctx[name] = function (...args) {
@@ -55,7 +59,7 @@ export function observeFrame({ t, targets }) {
         depth++;
         if (depth === 2) {
           const target = targets[observations.length];
-          current = { draws: 0, points: target?.path ? [] : null };
+          current = { draws: 0, calls: [], points: target?.path ? [] : null };
           before = target?.pixels ? read() : null;
           observations.push(current);
         }
@@ -66,8 +70,11 @@ export function observeFrame({ t, targets }) {
         }
         depth--;
       } else if (current) {
-        if (name === "moveTo" || name === "lineTo" || name === "quadraticCurveTo") {
-          if (current.points) {
+        if (name === "beginPath") {
+          segments = 0;
+        } else if (!draws.has(name)) {
+          if (name !== "moveTo") segments++;
+          if (current.points && ["moveTo", "lineTo", "quadraticCurveTo", "bezierCurveTo"].includes(name)) {
             const matrix = ctx.getTransform();
             for (let i = 0; i < args.length; i += 2) {
               const point = matrix.transformPoint({ x: args[i], y: args[i+1] });
@@ -77,10 +84,18 @@ export function observeFrame({ t, targets }) {
         } else {
           current.draws++;
           if (name === "stroke") current.strokeWidth ??= ctx.lineWidth;
-          if (depth === 2 && !current.matrix) {
-            const { a, b, c, d, e, f } = ctx.getTransform();
-            current.matrix = { a, b, c, d, e, f };
+          const { a, b, c, d, e, f } = ctx.getTransform();
+          const call = { name, matrix: { a, b, c, d, e, f }, alpha: ctx.globalAlpha };
+          if (name === "fill" || name === "stroke") call.segments = segments;
+          if (name === "drawImage") {
+            const [src, ...rect] = args;
+            const width = src.naturalWidth ?? src.width;
+            const height = src.naturalHeight ?? src.height;
+            call.src = src.currentSrc || src.src || null;
+            call.source = rect.length === 8 ? rect.slice(0, 4) : [0, 0, width, height];
+            call.destination = rect.length === 2 ? [...rect, width, height] : rect.slice(-4);
           }
+          current.calls.push(call);
         }
       }
       return original.apply(this, args);
@@ -113,17 +128,17 @@ function pathPoints(element) {
 function pixelTarget({ draw, element }) {
   const { x, y } = element;
   if (draw === "boat") return { x, y: y - element.hullHeight / 2 };
-  if (draw === "robe") return { x, y };
+  if (element.draw === "robe") return { x, y };
   if (draw === "goose-body" && x > 0.02 && x < 0.98) return { x, y };
   if (draw === "ripple" && element.alpha >= 0.05 && x + element.width / 2 < 1 && y < 2.37) return { x, y };
 }
 
-function transformError(matrix, core, element, worldPath) {
+function transformError(matrix, core, element, worldPath, scaleFactors = [1, 1]) {
   const { a, b, c, d, e, f } = matrix;
   const x = worldPath ? 0 : element.x;
   const y = worldPath ? 0 : element.y;
-  const width = worldPath ? 1 : element.hullWidth ?? element.width;
-  const height = worldPath ? 1 : element.hullHeight ?? element.height;
+  const width = (worldPath ? 1 : element.hullWidth ?? element.width) * scaleFactors[0];
+  const height = (worldPath ? 1 : element.hullHeight ?? element.height) * scaleFactors[1];
   const angle = (element.worldDeg ?? element.angleDeg ?? 0) * Math.PI / 180;
   const diff = value => Math.abs(Math.atan2(Math.sin(value), Math.cos(value))) * 180 / Math.PI;
   return {
@@ -132,6 +147,45 @@ function transformError(matrix, core, element, worldPath) {
     scale: Math.max(Math.abs(Math.hypot(a,b) / core.width / width - 1),
       Math.abs(Math.hypot(c,d) / core.width / height - 1)),
   };
+}
+
+function procFactors(layer, call) {
+  if (layer.draw === "water" && call.name === "fillRect") return [1 / 512, 1 / 320];
+  if (["robe-leg", "robe-sleeve", "shoe", "sash", "boatman-arm", "pole"].includes(layer.element.draw) && call.name === "stroke") {
+    return [1, layer.element.width / layer.element.height];
+  }
+  return [1, 1];
+}
+
+export function checkImageGeometry(layer, core, calls, spec, fail) {
+  const tile = spec?.space === "tile";
+  const expectedCount = tile ? Math.ceil(core.height / core.width / spec.tileWidth) : 1;
+  if (!spec || calls.length !== expectedCount) return fail("image draw count or registration", calls.length);
+  const equalRect = (a, b) => a?.length === 4 && b.every((value, i) => Math.abs(value - a[i]) < 1e-6);
+  for (const [i, call] of calls.entries()) {
+    const { element } = layer;
+    const [w, h] = spec.size;
+    if (call.name !== "drawImage" || !equalRect(call.source, [0, 0, w, h])) fail("image source rectangle", call.source);
+    const scale = tile ? 1 : 1 / spec.pxPerUnit;
+    const position = spec.space === "local" ? [element.x, element.y] : spec.position;
+    const rotation = spec.space === "local" ? element.worldDeg ?? element.angleDeg ?? 0 : 0;
+    const expectedTransform = { x: position[0], y: position[1], width: scale, height: scale, worldDeg: rotation };
+    const error = transformError(call.matrix, core, expectedTransform, false);
+    for (const [name, value] of Object.entries(error)) {
+      if (!(value <= (name === "position" ? 1e-6 : renderLimits[name]))) fail(`image ${name}`, value);
+    }
+    const destination = tile ? [0, i * spec.tileWidth, spec.tileWidth, spec.tileWidth] : [-w*spec.anchor[0], -h*spec.anchor[1], w, h];
+    if (!equalRect(call.destination, destination)) fail("image destination rectangle", call.destination);
+    if (!tile && call.destination?.length === 4) {
+      const [x, y, dw, dh] = call.destination;
+      const ax = x + dw * spec.anchor[0];
+      const ay = y + dh * spec.anchor[1];
+      const { a, b, c, d, e, f } = call.matrix;
+      const pinError = Math.hypot((a*ax + c*ay + e - core.x) / core.width - position[0],
+        (b*ax + d*ay + f - core.y) / core.width - position[1]);
+      if (!(pinError < 1e-6)) fail("image anchor", pinError);
+    }
+  }
 }
 
 export function compareFrame(frame, { core, log, observations }) {
@@ -154,9 +208,13 @@ export function compareFrame(frame, { core, log, observations }) {
       continue;
     }
     const element = layer.element;
+    if (row.kind === "image") {
+      checkImageGeometry(layer, core, actual.calls ?? [], expected.images[layer.draw], fail);
+      continue;
+    }
     const points = pathPoints(element);
-    for (const matrix of actual.matrix ? [row, actual.matrix] : [row]) {
-      const errors = transformError(matrix, core, element, Boolean(points));
+    for (const call of [{ matrix: row }, ...(actual.calls ?? [])]) {
+      const errors = transformError(call.matrix, core, element, Boolean(points), procFactors(layer, call));
       for (const [key, error] of Object.entries(errors)) {
         if (!(error <= renderLimits[key])) fail(key, error);
       }
@@ -207,20 +265,35 @@ export async function verifyRender(visit, seed) {
   const failures = [];
   let pixels = 0;
   let samples = 0;
-  await visit("&seed=" + seed + "&frozen=1", async page => {
+  let calls = 0;
+  let layerSamples = 0;
+  const layerFailures = [];
+  const seenImages = new Set();
+  await visit("&seed=" + seed + "&frozen=1&verify=1", async page => {
     for (const t of times) {
       const frame = sampleFrame(seed, t);
       const targets = frame.layers.map(layer => ({
-        path: Boolean(pathPoints(layer.element)), pixels: Boolean(pixelTarget(layer)),
+        path: Boolean(pathPoints(layer.element)), pixels: !expected.images[layer.draw] && Boolean(pixelTarget(layer)),
       }));
       const observed = await page.evaluate(observeFrame, { t, targets });
       const result = compareFrame(frame, observed);
       samples += observed.log.length;
       pixels += result.pixels;
+      calls += observed.observations.reduce((sum, layer) => sum + layer.draws, 0);
       failures.push(...result.failures);
+      const layers = await verifyLayers(page, frame, observed, expected.images, seenImages, t === times[0] || t === times.at(-1));
+      layerSamples += layers.samples;
+      layerFailures.push(...layers.failures);
     }
   });
-  return [{ id: "V-RENDER", value: failures.length, threshold: renderLimits,
-    pass: samples > 0 && pixels > 0 && failures.length === 0,
-    detail: { seed, samples, times, pixels, failures } }];
+  const missing = Object.keys(expected.images).filter(draw => !seenImages.has(draw));
+  for (const element of missing) layerFailures.push({ element, reason: "image not sampled" });
+  return [
+    { id: "V-RENDER", value: failures.length, threshold: renderLimits,
+      pass: samples > 0 && pixels > 0 && calls > 0 && failures.length === 0,
+      detail: { seed, samples, times, pixels, calls, failures } },
+    { id: "V-LAYER", value: layerFailures.length, threshold: 0,
+      pass: layerSamples > 0 && !layerFailures.length,
+      detail: { samples: layerSamples, images: seenImages.size, failures: layerFailures } },
+  ];
 }

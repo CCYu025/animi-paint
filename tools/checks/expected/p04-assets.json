@@ -1,0 +1,868 @@
+{
+  "source": "Original _cut.json crop transforms and a fresh decode/hash of each final PNG; no anchors.json input.",
+  "images": {
+    "pine-trunk": {
+      "id": "pine/trunk",
+      "path": "assets/p04/pine/trunk.png",
+      "space": "local",
+      "anchor": [
+        0.2589703588143526,
+        0.434375
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        641,
+        320
+      ],
+      "inkBox": [
+        6,
+        6,
+        629,
+        308
+      ],
+      "inkPixels": 52279,
+      "alphaMass": 6959503,
+      "sha256": "cd6ff0daad8021f12cc414d98983d1cf66ce63560fbffdb8c6333016a4ce0ffa"
+    },
+    "pine-left": {
+      "id": "pine/left",
+      "path": "assets/p04/pine/left.png",
+      "space": "local",
+      "anchor": [
+        0.13584905660377358,
+        0.5507246376811594
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        265,
+        69
+      ],
+      "inkBox": [
+        9,
+        6,
+        250,
+        57
+      ],
+      "inkPixels": 6908,
+      "alphaMass": 686213,
+      "sha256": "1edf8e3582a7efd480eee2c6ed713f2bd3f0fa926e7bc7c7d0fa5cc0007b715f"
+    },
+    "pine-left-twig": {
+      "id": "pine/left-twig",
+      "path": "assets/p04/pine/left-twig.png",
+      "space": "local",
+      "anchor": [
+        0.18604651162790697,
+        0.5
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        172,
+        56
+      ],
+      "inkBox": [
+        6,
+        6,
+        160,
+        44
+      ],
+      "inkPixels": 3157,
+      "alphaMass": 287918,
+      "sha256": "3127b78a07f2b8ee49c311a5aaa105cdbac1f30798b960323a24aa955463ab83"
+    },
+    "pine-left-tip": {
+      "id": "pine/left-tip",
+      "path": "assets/p04/pine/left-tip.png",
+      "space": "local",
+      "anchor": [
+        0.2411764705882353,
+        0.5342465753424658
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        510,
+        657
+      ],
+      "inkBox": [
+        72,
+        194,
+        224,
+        406
+      ],
+      "inkPixels": 37787,
+      "alphaMass": 3009442,
+      "sha256": "fd9ce495c4e9928b10d8e38480d8ef881bb5501e802440de03bfc6d1144b42b9"
+    },
+    "pine-middle": {
+      "id": "pine/middle",
+      "path": "assets/p04/pine/middle.png",
+      "space": "local",
+      "anchor": [
+        0.09168443496801706,
+        0.4375
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        469,
+        64
+      ],
+      "inkBox": [
+        12,
+        6,
+        451,
+        51
+      ],
+      "inkPixels": 12739,
+      "alphaMass": 1378399,
+      "sha256": "ff4030bc0aeeaec258dac346b42339f6823785483c131480af275c818c42427a"
+    },
+    "pine-middle-twig": {
+      "id": "pine/middle-twig",
+      "path": "assets/p04/pine/middle-twig.png",
+      "space": "local",
+      "anchor": [
+        0.20297029702970298,
+        0.5094339622641509
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        202,
+        53
+      ],
+      "inkBox": [
+        6,
+        6,
+        190,
+        41
+      ],
+      "inkPixels": 4019,
+      "alphaMass": 386423,
+      "sha256": "aaafd49e5b693e9729f7df25ccd4ec3ce590f05e1a5f0ceca7550f75dc55b782"
+    },
+    "pine-middle-tip": {
+      "id": "pine/middle-tip",
+      "path": "assets/p04/pine/middle-tip.png",
+      "space": "local",
+      "anchor": [
+        0.34276729559748426,
+        0.4217687074829932
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        636,
+        588
+      ],
+      "inkBox": [
+        97,
+        91,
+        377,
+        368
+      ],
+      "inkPixels": 47003,
+      "alphaMass": 5116768,
+      "sha256": "4bf7ca27049d9716f37a72e68657ab30b07c85617864dd348f001565cc1e1293"
+    },
+    "pine-upper": {
+      "id": "pine/upper",
+      "path": "assets/p04/pine/upper.png",
+      "space": "local",
+      "anchor": [
+        0.12073490813648294,
+        0.4626865671641791
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        381,
+        67
+      ],
+      "inkBox": [
+        10,
+        6,
+        365,
+        54
+      ],
+      "inkPixels": 11035,
+      "alphaMass": 1136075,
+      "sha256": "73345dbea9e2e5d83b9a030b66669849ff4cf1f4ef9fc04e67f4661800dec2bd"
+    },
+    "pine-upper-twig": {
+      "id": "pine/upper-twig",
+      "path": "assets/p04/pine/upper-twig.png",
+      "space": "local",
+      "anchor": [
+        0.16875,
+        0.5151515151515151
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        160,
+        66
+      ],
+      "inkBox": [
+        6,
+        6,
+        148,
+        54
+      ],
+      "inkPixels": 4017,
+      "alphaMass": 433455,
+      "sha256": "eea91de9d46669758d1b19e732579821f048cfbd60a472adacb5236c4f44d06b"
+    },
+    "pine-upper-tip": {
+      "id": "pine/upper-tip",
+      "path": "assets/p04/pine/upper-tip.png",
+      "space": "local",
+      "anchor": [
+        0.22966507177033493,
+        0.38440111420612816
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        418,
+        718
+      ],
+      "inkBox": [
+        37,
+        87,
+        273,
+        497
+      ],
+      "inkPixels": 72793,
+      "alphaMass": 7998015,
+      "sha256": "38d965ac39936fe4bb8fca67305b438d36c9b65d1cfc8d59ceb2de2882e28d18"
+    },
+    "pine-crown": {
+      "id": "pine/crown",
+      "path": "assets/p04/pine/crown.png",
+      "space": "local",
+      "anchor": [
+        0.14418604651162792,
+        0.5064935064935064
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        215,
+        77
+      ],
+      "inkBox": [
+        9,
+        6,
+        200,
+        65
+      ],
+      "inkPixels": 7616,
+      "alphaMass": 777979,
+      "sha256": "551a3ff8279706f6b5bea84544414c2174a7c4cbe276a7c46e44dc313fd1162f"
+    },
+    "pine-crown-twig": {
+      "id": "pine/crown-twig",
+      "path": "assets/p04/pine/crown-twig.png",
+      "space": "local",
+      "anchor": [
+        0.2254335260115607,
+        0.48214285714285715
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        173,
+        56
+      ],
+      "inkBox": [
+        6,
+        6,
+        161,
+        44
+      ],
+      "inkPixels": 4122,
+      "alphaMass": 391345,
+      "sha256": "ab38b006313036c52c17d5f1b72423d3ec479ab23e313a4ddb2ea4f0867bb9f2"
+    },
+    "pine-crown-tip": {
+      "id": "pine/crown-tip",
+      "path": "assets/p04/pine/crown-tip.png",
+      "space": "local",
+      "anchor": [
+        0.5,
+        0.7136363636363636
+      ],
+      "pxPerUnit": 1160,
+      "size": [
+        508,
+        440
+      ],
+      "inkBox": [
+        82,
+        104,
+        339,
+        293
+      ],
+      "inkPixels": 46769,
+      "alphaMass": 5184245,
+      "sha256": "e567829a2f33feea1e392987cba2bb13e367f0dcfbecb344f527210f8cdc5137"
+    },
+    "literatus-farThigh": {
+      "id": "literatus/farThigh",
+      "path": "assets/p04/literatus/farThigh.png",
+      "space": "local",
+      "anchor": [
+        0.1152073732718894,
+        0.5217391304347826
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        217,
+        46
+      ],
+      "inkBox": [
+        6,
+        6,
+        205,
+        34
+      ],
+      "inkPixels": 5874,
+      "alphaMass": 409433,
+      "sha256": "77de32d9dba1c14e0d3fd59fcc3157b2784cd6d3c3901b7ca95d7461dd01cbae"
+    },
+    "literatus-farShin": {
+      "id": "literatus/farShin",
+      "path": "assets/p04/literatus/farShin.png",
+      "space": "local",
+      "anchor": [
+        0.1152073732718894,
+        0.5217391304347826
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        217,
+        46
+      ],
+      "inkBox": [
+        6,
+        6,
+        205,
+        34
+      ],
+      "inkPixels": 5874,
+      "alphaMass": 409433,
+      "sha256": "77de32d9dba1c14e0d3fd59fcc3157b2784cd6d3c3901b7ca95d7461dd01cbae"
+    },
+    "literatus-farFoot": {
+      "id": "literatus/farFoot",
+      "path": "assets/p04/literatus/farFoot.png",
+      "space": "local",
+      "anchor": [
+        0.2072072072072072,
+        0.7142857142857143
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        111,
+        56
+      ],
+      "inkBox": [
+        6,
+        6,
+        99,
+        44
+      ],
+      "inkPixels": 3131,
+      "alphaMass": 400414,
+      "sha256": "29339ab93368e2b6fa874cff8123a7881255cb716fe563f7a8559667c030203d"
+    },
+    "literatus-nearThigh": {
+      "id": "literatus/nearThigh",
+      "path": "assets/p04/literatus/nearThigh.png",
+      "space": "local",
+      "anchor": [
+        0.1152073732718894,
+        0.5217391304347826
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        217,
+        46
+      ],
+      "inkBox": [
+        6,
+        6,
+        205,
+        34
+      ],
+      "inkPixels": 5875,
+      "alphaMass": 593792,
+      "sha256": "3c6ff66791aff6ee2e0e10ea45d300160106958ff8b406f594ccc4118cc0fd64"
+    },
+    "literatus-nearShin": {
+      "id": "literatus/nearShin",
+      "path": "assets/p04/literatus/nearShin.png",
+      "space": "local",
+      "anchor": [
+        0.1152073732718894,
+        0.5217391304347826
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        217,
+        46
+      ],
+      "inkBox": [
+        6,
+        6,
+        205,
+        34
+      ],
+      "inkPixels": 5875,
+      "alphaMass": 593792,
+      "sha256": "3c6ff66791aff6ee2e0e10ea45d300160106958ff8b406f594ccc4118cc0fd64"
+    },
+    "literatus-nearFoot": {
+      "id": "literatus/nearFoot",
+      "path": "assets/p04/literatus/nearFoot.png",
+      "space": "local",
+      "anchor": [
+        0.24324324324324326,
+        0.7457627118644068
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        111,
+        59
+      ],
+      "inkBox": [
+        6,
+        6,
+        99,
+        47
+      ],
+      "inkPixels": 3103,
+      "alphaMass": 461997,
+      "sha256": "f313996fb0e546cc5b12817278c9fd768c1d2fe8532eaac36248042a2f500881"
+    },
+    "literatus-torso": {
+      "id": "literatus/torso",
+      "path": "assets/p04/literatus/torso.png",
+      "space": "local",
+      "anchor": [
+        0.48450244698205547,
+        0.5379061371841155
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        613,
+        277
+      ],
+      "inkBox": [
+        6,
+        6,
+        601,
+        265
+      ],
+      "inkPixels": 100559,
+      "alphaMass": 9073516,
+      "sha256": "4c9e88fc56cbdbb1d3b32a08d0c698f7858bc1402d094e265799ac7b8ce0f05b"
+    },
+    "literatus-upperArm": {
+      "id": "literatus/upperArm",
+      "path": "assets/p04/literatus/upperArm.png",
+      "space": "local",
+      "anchor": [
+        0.16666666666666666,
+        0.4962962962962963
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        198,
+        135
+      ],
+      "inkBox": [
+        6,
+        6,
+        186,
+        123
+      ],
+      "inkPixels": 15120,
+      "alphaMass": 1150880,
+      "sha256": "71a39fff3f15576345b83c0bd30a3b6ce86ab5d0e3c7f6ffd3fa4d30c6f22883"
+    },
+    "literatus-forearm": {
+      "id": "literatus/forearm",
+      "path": "assets/p04/literatus/forearm.png",
+      "space": "local",
+      "anchor": [
+        0.24691358024691357,
+        0.359375
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        162,
+        128
+      ],
+      "inkBox": [
+        6,
+        6,
+        150,
+        116
+      ],
+      "inkPixels": 11980,
+      "alphaMass": 1036525,
+      "sha256": "8569c55a67088770d858e7d6d2d82034c9f4d58a88e5e5f99c848c4e33472fbe"
+    },
+    "literatus-head": {
+      "id": "literatus/head",
+      "path": "assets/p04/literatus/head.png",
+      "space": "local",
+      "anchor": [
+        0.16939890710382513,
+        0.526595744680851
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        183,
+        188
+      ],
+      "inkBox": [
+        6,
+        6,
+        171,
+        176
+      ],
+      "inkPixels": 14816,
+      "alphaMass": 2130342,
+      "sha256": "8d96fa5f2f6c257a0983cef525cbc432fb8e35412b25e112bc92cc8cd5cb525a"
+    },
+    "literatus-sash": {
+      "id": "literatus/sash",
+      "path": "assets/p04/literatus/sash.png",
+      "space": "local",
+      "anchor": [
+        0.06756756756756757,
+        0.36363636363636365
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        222,
+        44
+      ],
+      "inkBox": [
+        6,
+        6,
+        210,
+        32
+      ],
+      "inkPixels": 2979,
+      "alphaMass": 434307,
+      "sha256": "c27f1ee23851a96f6250eea9d9e39d0b3312722b8b4e3dd32aac94e654f89631"
+    },
+    "boatman-robe": {
+      "id": "boat/robe",
+      "path": "assets/p04/boatman/robe.png",
+      "space": "local",
+      "anchor": [
+        0.04507042253521127,
+        0.46443514644351463
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        355,
+        239
+      ],
+      "inkBox": [
+        6,
+        6,
+        343,
+        227
+      ],
+      "inkPixels": 41414,
+      "alphaMass": 4363220,
+      "sha256": "7339254904657f330228f52370638f056f2e6f1e765dd83cfe9ea241c72a785e"
+    },
+    "boatman-head": {
+      "id": "boat/head",
+      "path": "assets/p04/boatman/head.png",
+      "space": "local",
+      "anchor": [
+        0.16546762589928057,
+        0.46596858638743455
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        139,
+        191
+      ],
+      "inkBox": [
+        6,
+        6,
+        127,
+        179
+      ],
+      "inkPixels": 10843,
+      "alphaMass": 1399260,
+      "sha256": "fe692a66e9dbad2ba8be9b628741a94dee93d32c5e715dafb962e1d74428f555"
+    },
+    "boatman-arm": {
+      "id": "boat/arm",
+      "path": "assets/p04/boatman/arm.png",
+      "space": "local",
+      "anchor": [
+        0.16356877323420074,
+        0.3627450980392157
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        269,
+        102
+      ],
+      "inkBox": [
+        6,
+        6,
+        257,
+        90
+      ],
+      "inkPixels": 16836,
+      "alphaMass": 1527122,
+      "sha256": "c9eb9846c5602a10f722391f95bc633f266955904868d3a4660421ba1f386fa5"
+    },
+    "boatman-forearm": {
+      "id": "boat/forearm",
+      "path": "assets/p04/boatman/forearm.png",
+      "space": "local",
+      "anchor": [
+        0.15853658536585366,
+        0.33636363636363636
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        164,
+        110
+      ],
+      "inkBox": [
+        6,
+        6,
+        152,
+        98
+      ],
+      "inkPixels": 9734,
+      "alphaMass": 970703,
+      "sha256": "4f13e776ab7ca63b78439812a8d736557fb4297896ee77ac5cd5982f3d541540"
+    },
+    "boatman-pole": {
+      "id": "boat/pole",
+      "path": "assets/p04/boatman/pole.png",
+      "space": "local",
+      "anchor": [
+        0.03333333333333333,
+        0.5
+      ],
+      "pxPerUnit": 10000,
+      "size": [
+        720,
+        76
+      ],
+      "inkBox": [
+        6,
+        6,
+        708,
+        64
+      ],
+      "inkPixels": 15300,
+      "alphaMass": 1364121,
+      "sha256": "a925f0ca29e66c7428fae8fc274a6c28efb4461bc19d08180960bc66095e8e03"
+    },
+    "paper": {
+      "id": "paper",
+      "path": "assets/p04/paper.png",
+      "space": "tile",
+      "anchor": [
+        0,
+        0
+      ],
+      "position": [
+        0,
+        0
+      ],
+      "opacity": 1,
+      "tileWidth": 1,
+      "size": [
+        768,
+        768
+      ],
+      "inkBox": [
+        0,
+        0,
+        768,
+        768
+      ],
+      "inkPixels": 589824,
+      "alphaMass": 150405120,
+      "sha256": "739f8448d29235747638bcccb3d7d21a8b59bc6f22f844987cec6b360d4b39a1"
+    },
+    "far-ridge": {
+      "id": "far-ridge",
+      "path": "assets/p04/ridge-far.png",
+      "space": "world",
+      "anchor": [
+        0.0037220843672456576,
+        0.017857142857142856
+      ],
+      "pxPerUnit": 1600,
+      "position": [
+        0,
+        1.373
+      ],
+      "opacity": 0.14,
+      "size": [
+        1612,
+        336
+      ],
+      "inkBox": [
+        9,
+        6,
+        1597,
+        324
+      ],
+      "inkPixels": 86291,
+      "alphaMass": 2556979,
+      "sha256": "81bd5682874c03ed3ad842ed4e291387446b63cabf0c0af7914e32c0106d3c73"
+    },
+    "near-ridge": {
+      "id": "near-ridge",
+      "path": "assets/p04/ridge-near.png",
+      "space": "world",
+      "anchor": [
+        0.0037220843672456576,
+        0.015384615384615385
+      ],
+      "pxPerUnit": 1600,
+      "position": [
+        0,
+        1.424
+      ],
+      "opacity": 0.19,
+      "size": [
+        1612,
+        390
+      ],
+      "inkBox": [
+        6,
+        39,
+        1600,
+        345
+      ],
+      "inkPixels": 203195,
+      "alphaMass": 13888535,
+      "sha256": "0710c126a12128b9a2fff26bba91d13adb46014637c0cc3c6fd3cc0180d98acb"
+    },
+    "cliff": {
+      "id": "cliff",
+      "path": "assets/p04/cliff.png",
+      "space": "world",
+      "anchor": [
+        0.008141112618724558,
+        0.005888125613346418
+      ],
+      "pxPerUnit": 1960,
+      "position": [
+        0,
+        1.886
+      ],
+      "opacity": 0.66,
+      "size": [
+        737,
+        1019
+      ],
+      "inkBox": [
+        6,
+        33,
+        725,
+        980
+      ],
+      "inkPixels": 466675,
+      "alphaMass": 91467413,
+      "sha256": "6eef985c2b3a0953ef8fbf570e176acdce1606f7e953fc1201da048b5e28768b"
+    },
+    "boat": {
+      "id": "boat",
+      "path": "assets/p04/boat.png",
+      "space": "local",
+      "anchor": [
+        0.5010940919037199,
+        0.9622641509433962
+      ],
+      "pxPerUnit": 7800,
+      "position": [
+        0.44,
+        2.095
+      ],
+      "opacity": 0.72,
+      "size": [
+        914,
+        159
+      ],
+      "inkBox": [
+        6,
+        6,
+        902,
+        147
+      ],
+      "inkPixels": 78725,
+      "alphaMass": 15788163,
+      "sha256": "2b6c902b76375af39fecbba650e0db9c58b87fde2afa57cc895115a70c24891a"
+    },
+    "title": {
+      "id": "title",
+      "path": "assets/p04/title.png",
+      "space": "world",
+      "anchor": [
+        0.4894957983193277,
+        0.002997002997002997
+      ],
+      "pxPerUnit": 8592.592592592593,
+      "position": [
+        0.875,
+        0.109
+      ],
+      "opacity": 1,
+      "size": [
+        476,
+        2002
+      ],
+      "inkBox": [
+        6,
+        6,
+        464,
+        1990
+      ],
+      "inkPixels": 225316,
+      "alphaMass": 31960807,
+      "sha256": "7fa37ee5e8698c7e9ca2470f6a247e8fea03583fe1a25e9bb0f135dab41e2c30"
+    },
+    "seal": {
+      "id": "seal",
+      "path": "assets/p04/seal.png",
+      "space": "world",
+      "anchor": [
+        0.5061728395061729,
+        0.014814814814814815
+      ],
+      "pxPerUnit": 7860,
+      "position": [
+        0.891,
+        0.349
+      ],
+      "opacity": 1,
+      "size": [
+        405,
+        405
+      ],
+      "inkBox": [
+        6,
+        6,
+        393,
+        393
+      ],
+      "inkPixels": 47048,
+      "alphaMass": 10329417,
+      "sha256": "9779b30565f85cab9845b12b2c3ce065fb443526e1b364f963d276ea8ddadf68"
+    }
+  }
+}

@@ -3,10 +3,12 @@ import { determinism, paletteAndBlank } from "./pixels.mjs";
 import { flicker } from "./flicker.mjs";
 import { verifyBrowserNetwork } from "./net-browser.mjs";
 import { verifyRender, renderLimits } from "./render.mjs";
+import { verifyReady } from "./ready.mjs";
 import { combineSeeds } from "./seeds.mjs";
 
 const tasks = [
-  [verifyRender, { "V-RENDER": renderLimits }],
+  [verifyRender, { "V-RENDER": renderLimits, "V-LAYER": 0 }],
+  [verifyReady, { "V-READY": 0 }],
   [determinism, { "V-DET": 0 }],
   [(visit, seed) => performanceChecks(visit, true, seed), { "V-FPS": 55, "V-FRAME": 12 }, 2],
   [paletteAndBlank, { "V-PALETTE": 0.005, "V-BLANK": 0.3 }],

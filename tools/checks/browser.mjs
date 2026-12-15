@@ -1,6 +1,14 @@
 import { createRequire } from "node:module";
 import { startServer } from "../serve.mjs";
 
+function readyDeadline() {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("04 did not become ready within 12 s")), 12000);
+  });
+  return Promise.race([window.__animi.ready, timeout]).finally(() => clearTimeout(timer));
+}
+
 export async function withBrowser(run, large = false) {
   const { chromium } = createRequire(import.meta.url)("playwright");
   const server = await startServer(0);
@@ -9,7 +17,7 @@ export async function withBrowser(run, large = false) {
     browser = await chromium.launch();
     const url = "http://127.0.0.1:" + server.address().port + "/?p=04";
     const viewport = large ? { width: 2560, height: 1440 } : { width: 1280, height: 800 };
-    async function visit(query, inspect, prepare) {
+    async function visit(query, inspect, prepare, { waitForReady = true } = {}) {
       const context = await browser.newContext({
         viewport, deviceScaleFactor: large ? 2 : 1, serviceWorkers: "block",
       });
@@ -24,8 +32,8 @@ export async function withBrowser(run, large = false) {
         await context.route(outside, route => route.abort());
         const page = await context.newPage();
         await prepare?.(page);
-        await page.goto(url + query);
-        await page.evaluate(() => window.__animi.ready);
+        await page.goto(url + query, { waitUntil: "domcontentloaded" });
+        if (waitForReady) await page.evaluate(readyDeadline);
         return await inspect(page, external);
       } finally {
         await context.close();

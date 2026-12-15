@@ -21,7 +21,7 @@ export async function verifyAssets(root) {
     if (!Array.isArray(manifest?.assets)) throw new TypeError("assets must be an array");
     const registered = new Set();
     for (const [index, entry] of manifest.assets.entries()) {
-      const { path, source, reviewer, date } = entry ?? {};
+      const { path, source, reviewer, date, usage } = entry ?? {};
       const relative = typeof path === "string" ? path.replace(/^assets\//, "") : "";
       if (!relative || relative !== posix.normalize(relative) ||
           typeof source !== "string" || !source.trim() ||
@@ -31,6 +31,8 @@ export async function verifyAssets(root) {
         errors.push({ element: path, index, reason: registered.has(relative) ? "duplicate" : "missing file" });
       } else {
         registered.add(relative);
+        if (reviewer === "pending") errors.push({ element: path, reason: "review pending" });
+        if (usage !== "runtime" && usage !== "reference") errors.push({ element: path, reason: "invalid or missing usage" });
       }
     }
     recorded = registered.size;
@@ -40,7 +42,8 @@ export async function verifyAssets(root) {
   } catch (error) {
     errors.push({ element: "assets/manifest.json", reason: error.code ?? error.message });
   }
-  const value = samples ? recorded / samples : (errors.length ? 0 : 1);
-  return { id: "V-ASSET", pass: errors.length === 0 && value === 1, value, threshold: 1,
+  if (!samples) errors.push({ element: "assets", reason: "no asset samples" });
+  const value = samples ? recorded / samples : 0;
+  return { id: "V-ASSET", pass: samples > 0 && errors.length === 0 && value === 1, value, threshold: 1,
     detail: { samples, recorded, errors } };
 }

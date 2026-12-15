@@ -1,0 +1,107 @@
+{
+  "paper": {
+    "path": "assets/p04/paper.png",
+    "position": [
+      0,
+      0
+    ],
+    "opacity": 1,
+    "tileWidth": 1,
+    "crop": [
+      0,
+      0,
+      768,
+      768
+    ]
+  },
+  "ridge-far": {
+    "path": "assets/p04/ridge-far.png",
+    "position": [
+      0,
+      1.373
+    ],
+    "opacity": 0.14,
+    "pxPerUnit": 1600,
+    "crop": [
+      -6,
+      -6,
+      1612,
+      336
+    ]
+  },
+  "ridge-near": {
+    "path": "assets/p04/ridge-near.png",
+    "position": [
+      0,
+      1.424
+    ],
+    "opacity": 0.19,
+    "pxPerUnit": 1600,
+    "crop": [
+      -6,
+      -6,
+      1612,
+      390
+    ]
+  },
+  "cliff": {
+    "path": "assets/p04/cliff.png",
+    "position": [
+      0,
+      1.886
+    ],
+    "opacity": 0.66,
+    "pxPerUnit": 1960,
+    "crop": [
+      -6,
+      -6,
+      737,
+      1019
+    ]
+  },
+  "boat": {
+    "path": "assets/p04/boat.png",
+    "position": [
+      0.44,
+      2.095
+    ],
+    "opacity": 0.72,
+    "pxPerUnit": 7800,
+    "crop": [
+      -458,
+      -153,
+      914,
+      159
+    ]
+  },
+  "title": {
+    "path": "assets/p04/title.png",
+    "position": [
+      0.875,
+      0.109
+    ],
+    "opacity": 1,
+    "pxPerUnit": 8592.592592592593,
+    "crop": [
+      -233,
+      -6,
+      476,
+      2002
+    ]
+  },
+  "seal": {
+    "path": "assets/p04/seal.png",
+    "position": [
+      0.891,
+      0.349
+    ],
+    "opacity": 1,
+    "pxPerUnit": 7860,
+    "crop": [
+      -205,
+      -6,
+      405,
+      405
+    ]
+  }
+}

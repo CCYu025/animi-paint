@@ -7,12 +7,12 @@ function observeClouds() {
   window.cloudDraws = [];
   const offsets = new WeakMap();
   CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
-    if (image instanceof HTMLCanvasElement && this.canvas.id === "frame") {
+    if (image.dataset?.draw === "cloud" && this.canvas.id === "frame") {
       const [x, y, width, height] = args.slice(-4);
       const center = new DOMPoint(x + width / 2, y + height / 2).matrixTransform(this.getTransform());
       window.cloudDraws.push({ x: center.x, offsets: offsets.get(image) ?? [] });
       offsets.delete(image);
-    } else if (image instanceof HTMLCanvasElement && args.length === 2) {
+    } else if (image.dataset?.draw === "cloud-mask" && this.canvas.dataset.draw === "cloud" && args.length === 2) {
       const positions = offsets.get(this.canvas) ?? [];
       positions.push(args[0] / image.width);
       offsets.set(this.canvas, positions);

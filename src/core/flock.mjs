@@ -131,5 +131,6 @@ export function createFlock({ seed, event, wind }) {
     });
   }
 
-  return { sample };
+  // Expose configured rates independently of the angular sampling cadence.
+  return { sample, frequencies: Object.freeze(birds.map(bird => bird.frequency)) };
 }

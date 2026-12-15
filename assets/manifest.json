@@ -1,1 +1,417 @@
-{ "assets": [] }
+{
+  "assets": [
+    {
+      "path": "p04/_reference.png",
+      "source": "codex image_gen: original Southern Song ink landscape from the seed 42, t = 60 painting-core render with seal omitted, using research/study/04-southern-song-one-corner.png for brushwork",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/pine/_guide.png",
+      "source": "tools/assets/guide.mjs: sampled 13-joint pine pose, seed 42 and t = 60",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/pine/_whole.png",
+      "source": "codex image_gen: isolated old pine on white, using pine/_guide.png for the four branch routes and p04/_reference.png for the ink brushwork",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/pine/trunk.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs, with painted root and bark repairs in tools/assets/pine-cuts.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/left.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs with painted root repairs and an extended root feather",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/left-twig.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/left-tip.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs with pin-centered enlargement and painted/sampled branch and needle additions",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/middle.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs with painted root repairs and an extended root feather",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/middle-twig.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/middle-tip.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs with pin-centered enlargement of the scanned needles",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/upper.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs with painted root repairs and an extended root feather",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/upper-twig.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/upper-tip.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs with pin-centered enlargement of the scanned needles",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/crown.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs with painted root repairs and an extended root feather",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/crown-twig.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/crown-tip.png",
+      "source": "cut from pine/_whole.png by tools/assets/cut.mjs with pin-centered enlargement of the scanned needles",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/pine/_contact.png",
+      "source": "tools/assets/preview.mjs: baseline assembly with M1a cliff and joint labels",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/pine/_rotate-test.png",
+      "source": "tools/assets/preview.mjs: six sampleFrame poses and two local-angle stress poses",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/pine/_ink-check.png",
+      "source": "tools/assets/preview.mjs: 13 sprite swatches on white, dark brown, and the paperRGB base",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/pine/_cut.json",
+      "source": "tools/assets/pine-cuts.mjs landmarks and masks; tools/assets/cut.mjs alignment and crop record",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/anchors.json",
+      "source": "final crop geometry from tools/assets/cut.mjs, tools/assets/figures.mjs and tools/assets/scenery.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/_sources/cliff.png",
+      "source": "codex image_gen: ink cliff with ax-cut facets, pale ledge and moss, guided by p04/_reference.png and the M1a geometry from tools/assets/study.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/cliff.png",
+      "source": "derived from p04/_sources/cliff.png by tools/assets/scenery.mjs; aligned and converted to ink alpha",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/_sources/ridge-far.png",
+      "source": "codex image_gen: distant mountain ridge peaking on the right, guided by p04/_reference.png and the M1a geometry from tools/assets/study.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/ridge-far.png",
+      "source": "derived from p04/_sources/ridge-far.png by tools/assets/scenery.mjs; aligned and converted to ink alpha",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/_sources/ridge-near.png",
+      "source": "codex image_gen: nearer mountain wash with main peak on the left, guided by p04/_reference.png and the M1a geometry from tools/assets/study.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/ridge-near.png",
+      "source": "derived from p04/_sources/ridge-near.png by tools/assets/scenery.mjs; aligned and converted to ink alpha",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/_sources/boat.png",
+      "source": "codex image_gen: empty shallow wooden skiff with two cross-seats, guided by p04/_reference.png and the M1a geometry from tools/assets/study.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/boat.png",
+      "source": "derived from p04/_sources/boat.png by tools/assets/scenery.mjs; aligned and converted to ink alpha",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/paper.png",
+      "source": "periodic paper grain and fibers by tools/assets/scenery.mjs, matched to p04 paperRGB and _reference.png",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/title.png",
+      "source": "rendered offline from system font DFKai-SB (kaiu.ttf) by tools/assets/title.mjs, then ink-processed",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/seal.png",
+      "source": "rounded abstract vermilion seal brushwork and ink wear by tools/assets/seal.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/_whole.png",
+      "source": "codex image_gen: right-facing robed Song scholar with headcloth, guided by p04/_reference.png and tools/assets/study.mjs at seed 42, t = 60",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/literatus/farThigh.png",
+      "source": "painted cloth paths by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/farShin.png",
+      "source": "painted cloth paths by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/farFoot.png",
+      "source": "cut from literatus/_whole.png by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/nearThigh.png",
+      "source": "painted cloth paths by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/nearShin.png",
+      "source": "painted cloth paths by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/nearFoot.png",
+      "source": "cut from literatus/_whole.png by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/torso.png",
+      "source": "cut from literatus/_whole.png by tools/assets/figures.mjs with an additional robe fold under the arm",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/upperArm.png",
+      "source": "cut from literatus/_whole.png by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/forearm.png",
+      "source": "cut from literatus/_whole.png by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/head.png",
+      "source": "cut from literatus/_whole.png by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/sash.png",
+      "source": "painted cloth paths by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/literatus/_cut.json",
+      "source": "source landmarks in tools/assets/figure-cuts.mjs and final crop data from tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/literatus/_contact.png",
+      "source": "tools/assets/assemble.mjs: posed sprites at normal size and 4× at seed 42, t = 60",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/literatus/_rotate-test.png",
+      "source": "tools/assets/assemble.mjs: full rig at sampled key motion times",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/boatman/_whole.png",
+      "source": "codex image_gen: boatman with conical straw hat and a bamboo pole, guided by p04/_reference.png and tools/assets/study.mjs at seed 42, t = 60",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/boatman/robe.png",
+      "source": "cut from boatman/_whole.png by tools/assets/figures.mjs with an additional robe fold under the arm",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/boatman/head.png",
+      "source": "cut from boatman/_whole.png by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/boatman/arm.png",
+      "source": "cut from boatman/_whole.png by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/boatman/forearm.png",
+      "source": "cut from boatman/_whole.png by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/boatman/pole.png",
+      "source": "cut from boatman/_whole.png by tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "runtime"
+    },
+    {
+      "path": "p04/boatman/_cut.json",
+      "source": "source landmarks in tools/assets/figure-cuts.mjs and final crop data from tools/assets/figures.mjs",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/boatman/_contact.png",
+      "source": "tools/assets/assemble.mjs: posed sprites at normal size and 4× at seed 42, t = 60",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/boatman/_rotate-test.png",
+      "source": "tools/assets/assemble.mjs: full rig at sampled key motion times",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/_boat-study.png",
+      "source": "tools/assets/assemble.mjs: scale and deck alignment of separately generated boat and boatman",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/_contact.png",
+      "source": "tools/assets/assemble.mjs: full P04 with round 1 assets, seed 42, t = 60, at 1× and 2×",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    },
+    {
+      "path": "p04/_ink-check.png",
+      "source": "tools/assets/assemble.mjs: round 1 transparent PNGs on white, dark and official paper grounds",
+      "reviewer": "main-session",
+      "date": "2026-12-15",
+      "usage": "reference"
+    }
+  ]
+}
